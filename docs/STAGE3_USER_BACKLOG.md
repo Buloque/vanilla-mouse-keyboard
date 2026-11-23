@@ -1,3 +1,5 @@
+> **Documento histórico (pedidos do usuário e andamento, 2026-11-21).** Linhas marcadas como pendentes/ausentes podem estar superadas; o estado atual de cada item está em [`STAGE3_TEST_MATRIX.md`](STAGE3_TEST_MATRIX.md) e o que ainda depende de pessoas em [`STAGE3_USER_CHECKLIST.md`](STAGE3_USER_CHECKLIST.md).
+
 # Backlog pedido pelo usuário (2026-11-21) — Etapa 3, a executar depois do grupo 2 (pausa)
 
 Capturas de referência (Buttons, Ocarina Controls, Aiming/First-Person) enviadas pelo usuário na conversa.

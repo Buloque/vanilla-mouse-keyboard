@@ -1,3 +1,5 @@
+> **Documento histórico (auditoria inicial de 2026-11-20).** As lacunas da seção 2 foram tratadas depois; o estado atual de cada item está em [`STAGE3_TEST_MATRIX.md`](STAGE3_TEST_MATRIX.md) e o que ainda depende de pessoas em [`STAGE3_USER_CHECKLIST.md`](STAGE3_USER_CHECKLIST.md). Em particular: 3.3 (camada única `MouseMod`), 3.6 pausa, 3.7 lojas, 3.8 diálogos/escolhas e 3.9 Boss Rush hoje existem no código.
+
 # STAGE3_AUDIT — Mod Teclado e Mouse: auditoria inicial e plano (2026-11-20)
 
 Escopo: ETAPA 3 do Plano Mestre. Fonte auditada: `D:\Dev\ShipSource-9.2.3` (git 7b912675 + 12 arquivos do mod de mouse + `dev-bridge/`).

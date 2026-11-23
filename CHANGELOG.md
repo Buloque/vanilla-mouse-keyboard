@@ -1,0 +1,19 @@
+# Changelog — Vanilla Mouse/Keyboard
+
+Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
+
+## 0.3.0 — 2026-11-22/23 (Etapa 3, versão de teste)
+- **Corrigido:** tecla F / botão **Chat** não iniciava conversa. `padmgr.c` calcula o "aperto" (`press`) com `(u16)` e descarta o bit
+  `0x01000000`; a borda do Chat agora é derivada de `cur` (`Mouse_ApplyVirtualInput`). Verificado com a tecla física no Kokiri.
+- **Corrigido:** seta direita das prateleiras de loja respondia só na metade direita (`z_en_ossan.c`, zona de borda ±118).
+- **Corrigido:** o File Select travava (`ImportTextureIA8`) sem o pack de ícones; sem as texturas cai nos ícones vanilla (`Mouse_TexAvailable`).
+- **Novo:** botão **Chat** (F) no editor de controles; migração única `InteractKeyMigrated3` (F sai do A; D-pad esquerdo do teclado vira V).
+- **Novo:** ícones de mouse embutidos no `soh.o2r` (`soh/assets/custom`), sem depender de pack externo.
+- **Limpeza:** removidos o log `diag F key` (por quadro) e o log `msg inject` (por mensagem); o código só de teste (modo invencível,
+  analógico/pad virtuais) ficou atrás de `SOH_DEV_BRIDGE`.
+- **Entrega:** patches contra o commit-base (`patches/`), scripts de aplicar/exportar, README reescrito; removidos o patch antigo
+  (v1.0.5), `tools-mcp-copy/` (agora em `ship-development-mcp`) e arquivos gerados.
+- **Testes:** harness MCP com lojas, Boss Rush (fluxo simulado), foco/F11/Alt-Tab, som por pico de áudio. Ver `docs/STAGE3_TEST_MATRIX.md`.
+
+## Anteriores
+Histórico da versão antiga (Ocarina Story Co-op v1.0.5, atualizações 001–022): `docs/legacy/CHANGELOG-v1.0.5-historico.md`.

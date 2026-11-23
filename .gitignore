@@ -1,2 +1,4 @@
 *.log
+*.tmp
+graphify-out/
 _decoded_check.png
