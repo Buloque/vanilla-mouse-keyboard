@@ -1,0 +1,13 @@
+﻿const root = process.env.MCP_ROOT; const pd = root + "/scripts/live/stage3/profiles-gen";
+const { createApp } = await import(`file:///${root.replace(/\\/g,"/")}/src/core/app.mjs`);
+const { loadProfile } = await import(`file:///${root.replace(/\\/g,"/")}/src/core/profiles.mjs`);
+const map = JSON.parse(process.argv[2]);
+const apps = {}; for (const n of Object.keys(map)) apps[n] = await createApp(loadProfile(`inst-${n.toLowerCase()}`, pd));
+const kinds = async () => Object.fromEntries(await Promise.all(Object.keys(apps).map(async (n) => [n, (await apps[n].callTool("get_menu_state", {})).structuredContent?.kind])));
+console.log("antes     ", JSON.stringify(await kinds()));
+await apps.S1.callTool("click_ocarina_mouse", { x: 320, y: 300, button: "left" });
+await new Promise((r) => setTimeout(r, 4000));
+const after = await kinds();
+console.log("depois S1 ", JSON.stringify(after));
+const leaked = Object.entries(after).filter(([n, k]) => n !== "S1" && k !== "play_no_file(title_or_demo)").map(([n]) => n);
+console.log(after.S1 === "file_select" && leaked.length === 0 ? "ISOLAMENTO PASS: só S1 avançou" : `ISOLAMENTO FAIL: S1=${after.S1}, vazou para ${leaked}`);

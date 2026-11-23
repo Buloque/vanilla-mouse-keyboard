@@ -1,0 +1,22 @@
+﻿diff --git a/soh/CMakeLists.txt b/soh/CMakeLists.txt
+index 16da97af..f184bfd7 100644
+--- a/soh/CMakeLists.txt
++++ b/soh/CMakeLists.txt
+@@ -231,6 +231,17 @@ set(ALL_FILES
+ ################################################################################
+ add_executable(${PROJECT_NAME} ${ALL_FILES})
+ 
++# DEV ONLY: local test-input bridge (named shared memory) used by the Ship Development MCP.
++# OFF by default and must stay OFF in any build that is distributed. Only Mouse.cpp is affected.
++# Even when compiled in, it stays inactive unless the environment variable SOH_DEV_BRIDGE=1 is set.
++option(SOH_DEV_BRIDGE "DEV ONLY: compile the local test-input bridge into Mouse.cpp (never for distribution)" OFF)
++if (SOH_DEV_BRIDGE)
++    message(WARNING "SOH_DEV_BRIDGE=ON: this build contains the local dev test bridge. Do NOT distribute it.")
++    set_property(SOURCE soh/Enhancements/controls/Mouse.cpp soh/Enhancements/dev-bridge/DevBridge.cpp
++                 APPEND PROPERTY COMPILE_DEFINITIONS "$<$<CONFIG:Debug>:SOH_DEV_BRIDGE>")
++    # Hard guarantee: only the Debug configuration can ever contain the bridge; Release stays clean even with the option ON.
++endif()
++
+ if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
+ use_props(${PROJECT_NAME} "${CMAKE_CONFIGURATION_TYPES}" "${DEFAULT_CXX_PROPS}")
+ endif()

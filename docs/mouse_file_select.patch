@@ -1,0 +1,1051 @@
+diff --git a/soh/soh/Enhancements/boss-rush/BossRush.cpp b/soh/soh/Enhancements/boss-rush/BossRush.cpp
+index 016be3ed..7ba350a1 100644
+--- a/soh/soh/Enhancements/boss-rush/BossRush.cpp
++++ b/soh/soh/Enhancements/boss-rush/BossRush.cpp
+@@ -4,6 +4,7 @@
+ #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
+ #include "soh_assets.h"
+ #include "soh/frame_interpolation.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ 
+ #include <array>
+ #include <string>
+@@ -211,10 +212,45 @@ void FileChoose_UpdateBossRushMenu(GameState* gameState) {
+         fileChooseContext->bossRushArrowOffset = 0;
+     }
+ 
++    float mouseX, mouseY;
++    const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++    if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++    float mouseWheel = Mouse_GetFileSelectWheel();
++    if (mouseX >= -120.0f && mouseX <= 125.0f && mouseY >= -70.0f && mouseY <= 60.0f) {
++        const int visibleRow = static_cast<int>((33.0f - mouseY + 8.0f) / 16.0f);
++        if (visibleRow >= 0 && visibleRow < BOSSRUSH_MAX_OPTIONS_ON_SCREEN &&
++            fabsf(mouseY - (33.0f - visibleRow * 16.0f)) <= 8.0f) {
++            const u8 hoveredIndex = static_cast<u8>(fileChooseContext->bossRushOffset + visibleRow);
++            if (hoveredIndex < BR_OPTIONS_MAX) {
++                fileChooseContext->bossRushIndex = hoveredIndex;
++                if (mouseClick && mouseX >= -5.0f) {
++                    u8& option = gSaveContext.ship.quest.data.bossRush.options[hoveredIndex];
++                    if (mouseX < 5.0f) {
++                        option = option == 0 ? BossRush_GetSettingOptionsAmount(hoveredIndex) - 1 : option - 1;
++                    } else {
++                        option = (option + 1) % BossRush_GetSettingOptionsAmount(hoveredIndex);
++                    }
++                    Audio_PlaySoundGeneral(NA_SE_SY_FSEL_CURSOR, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
++                                           &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
++                }
++            }
++        }
++
++        // The small arrows above and below the list also respond to clicks.
++        if (mouseClick && mouseX >= -30.0f && mouseX <= -10.0f && mouseY >= 34.0f && mouseY <= 58.0f) {
++            mouseWheel = 1.0f;
++        } else if (mouseClick && mouseX >= -30.0f && mouseX <= -10.0f && mouseY >= -70.0f && mouseY <= -54.0f) {
++            mouseWheel = -1.0f;
++        }
++    }
++
+     // Move menu selection up or down.
+-    if (ABS(fileChooseContext->stickRelY) > 30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DDOWN | BTN_DUP))) {
++    if (mouseWheel != 0.0f || ABS(fileChooseContext->stickRelY) > 30 ||
++        (dpad && CHECK_BTN_ANY(input->press.button, BTN_DDOWN | BTN_DUP))) {
+         // Move down
+-        if (fileChooseContext->stickRelY < -30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DDOWN))) {
++        if (mouseWheel < 0.0f || (mouseWheel == 0.0f &&
++                                  (fileChooseContext->stickRelY < -30 ||
++                                   (dpad && CHECK_BTN_ANY(input->press.button, BTN_DDOWN))))) {
+             // When selecting past the last option, cycle back to the first option.
+             if ((fileChooseContext->bossRushIndex + 1) > BR_OPTIONS_MAX - 1) {
+                 fileChooseContext->bossRushIndex = 0;
+@@ -227,7 +263,8 @@ void FileChoose_UpdateBossRushMenu(GameState* gameState) {
+                     fileChooseContext->bossRushOffset++;
+                 }
+             }
+-        } else if (fileChooseContext->stickRelY > 30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DUP))) {
++        } else if (mouseWheel > 0.0f || fileChooseContext->stickRelY > 30 ||
++                   (dpad && CHECK_BTN_ANY(input->press.button, BTN_DUP))) {
+             // When selecting past the first option, cycle back to the last option and offset the list to view it
+             // properly.
+             if ((fileChooseContext->bossRushIndex - 1) < 0) {
+@@ -942,4 +979,4 @@ void RegisterBossRush() {
+     });
+ }
+ 
+-static RegisterShipInitFunc initFunc(RegisterBossRush);
+\ No newline at end of file
++static RegisterShipInitFunc initFunc(RegisterBossRush);
+diff --git a/soh/soh/Enhancements/controls/Mouse.cpp b/soh/soh/Enhancements/controls/Mouse.cpp
+index 9cadf0a8..161def67 100644
+--- a/soh/soh/Enhancements/controls/Mouse.cpp
++++ b/soh/soh/Enhancements/controls/Mouse.cpp
+@@ -2,23 +2,169 @@
+ #include "soh/OTRGlobals.h"
+ #include "z64player.h"
+ #include "global.h"
++#include <imgui.h>
+ #include <ship/Context.h>
++#include <ship/controller/controldevice/controller/mapping/mouse/WheelHandler.h>
+ #include <ship/window/Window.h>
++#include <ship/window/gui/Gui.h>
++#include <spdlog/spdlog.h>
++#ifdef _WIN32
++#include <windows.h>
++#endif
+ #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
+ #include "soh/ShipInit.hpp"
+ 
+ static Ship::Coords mouseCoord = {};
+ static Ship::Coords mouseCoordRel = {};
++static bool sFileSelectMouseWasDown = false;
++static bool sFileSelectRightWasDown = false;
++static bool sLeftMouseWasDown = false;
++static bool sLeftMouseClickedThisFrame = false;
++static int sTypedCharacterThisFrame = 0;
++static unsigned int sMouseDiagnosticFrames = 0;
++static float sMouseDiagnosticDeltaX = 0.0f;
++static float sMouseDiagnosticDeltaY = 0.0f;
+ 
+ #define CVAR_ENABLE_MOUSE_NAME CVAR_SETTING("EnableMouse")
+-#define CVAR_ENABLE_MOUSE_DEFAULT 0
++#define CVAR_ENABLE_MOUSE_DEFAULT 1
+ #define CVAR_ENABLE_MOUSE_VALUE CVarGetInteger(CVAR_ENABLE_MOUSE_NAME, CVAR_ENABLE_MOUSE_DEFAULT)
+ #define MOUSE_ENABLED (CVAR_ENABLE_MOUSE_VALUE && GetWindow()->IsMouseCaptured())
+ 
++extern "C" PlayState* gPlayState;
++
+ std::shared_ptr<Ship::Window> GetWindow() {
+     return OTRGlobals::Instance->context->GetWindow();
+ }
+ 
++struct MouseUiCaptureState {
++    bool menuVisible;
++    bool popupHovered;
++    bool mainGameWindowHovered;
++    bool wantsMouse;
++    bool wantsKeyboard;
++
++    bool CapturesMouse() const {
++        return menuVisible || popupHovered || wantsMouse;
++    }
++
++    bool CapturesKeyboard() const {
++        return menuVisible || popupHovered || wantsKeyboard;
++    }
++};
++
++static MouseUiCaptureState Mouse_GetUiCaptureState() {
++    const auto gui = GetWindow()->GetGui();
++    ImGuiContext* imguiContext = ImGui::GetCurrentContext();
++    ImGuiWindow* hoveredWindow = imguiContext != nullptr ? imguiContext->HoveredWindow : nullptr;
++    const bool mainGameWindowHovered =
++        hoveredWindow != nullptr && hoveredWindow->ID == gui->GetMainGameWindowID();
++    const bool wantsMouse = ImGui::GetIO().WantCaptureMouse && !mainGameWindowHovered;
++    const bool wantsKeyboard = ImGui::GetIO().WantCaptureKeyboard && !mainGameWindowHovered;
++    return { gui->GetMenuOrMenubarVisible(), gui->IsMouseOverActivePopup(), mainGameWindowHovered, wantsMouse,
++             wantsKeyboard };
++}
++
++static bool Mouse_IsShipUiCapturing() {
++    return Mouse_GetUiCaptureState().CapturesMouse();
++}
++
++enum class MouseInteractionContext {
++    ShipUi,
++    FileSelect,
++    TitleOrTransition,
++    TitleDemoOrNoFile,
++    NoPlayState,
++    InGameMenu,
++    Cutscene,
++    Gameplay,
++};
++
++static MouseInteractionContext Mouse_GetInteractionContext() {
++    if (Mouse_IsShipUiCapturing()) return MouseInteractionContext::ShipUi;
++    if (gSaveContext.gameMode == GAMEMODE_FILE_SELECT) return MouseInteractionContext::FileSelect;
++    if (gSaveContext.gameMode != GAMEMODE_NORMAL) return MouseInteractionContext::TitleOrTransition;
++    if (gSaveContext.fileNum == 0xFEDC) return MouseInteractionContext::TitleDemoOrNoFile;
++    if (gPlayState == nullptr) return MouseInteractionContext::NoPlayState;
++    if (gPlayState->pauseCtx.state != 0 || gPlayState->pauseCtx.debugState != 0)
++        return MouseInteractionContext::InGameMenu;
++    if (Player_InCsMode(gPlayState)) return MouseInteractionContext::Cutscene;
++    return MouseInteractionContext::Gameplay;
++}
++
++static const char* Mouse_GetInteractionContextName(MouseInteractionContext context) {
++    switch (context) {
++        case MouseInteractionContext::ShipUi: return "ship_ui";
++        case MouseInteractionContext::FileSelect: return "file_select";
++        case MouseInteractionContext::TitleOrTransition: return "title_or_transition";
++        case MouseInteractionContext::TitleDemoOrNoFile: return "title_demo_or_no_file";
++        case MouseInteractionContext::NoPlayState: return "no_play_state";
++        case MouseInteractionContext::InGameMenu: return "in_game_menu";
++        case MouseInteractionContext::Cutscene: return "cutscene";
++        case MouseInteractionContext::Gameplay: return "gameplay";
++    }
++    return "unknown";
++}
++
++static bool Mouse_IsGameplayActive() {
++    return Mouse_GetInteractionContext() == MouseInteractionContext::Gameplay;
++}
++
++static bool Mouse_IsAltReleaseHeld() {
++#ifdef _WIN32
++    return (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
++#else
++    return false;
++#endif
++}
++
++static void Mouse_UpdateCapturePolicy() {
++    const bool enabled = CVarGetInteger(CVAR_ENABLE_MOUSE_NAME, CVAR_ENABLE_MOUSE_DEFAULT) != 0;
++    const MouseUiCaptureState uiCapture = Mouse_GetUiCaptureState();
++    const bool shipUiCapturing = uiCapture.CapturesMouse();
++    const MouseInteractionContext interactionContext = Mouse_GetInteractionContext();
++    const bool gameplayActive = interactionContext == MouseInteractionContext::Gameplay;
++    const bool altReleaseHeld = Mouse_IsAltReleaseHeld();
++    const bool shouldCapture = enabled && gameplayActive && !shipUiCapturing && !altReleaseHeld;
++    auto window = GetWindow();
++
++    window->SetAutoCaptureMouse(shouldCapture);
++
++    if (!shouldCapture) {
++        if (window->IsMouseCaptured()) {
++            window->SetMouseCapture(false);
++        }
++    } else if (!window->IsMouseCaptured()) {
++        window->SetMouseCapture(true);
++    }
++
++    static bool sHasLoggedPolicy = false;
++    static MouseInteractionContext sLastInteractionContext = MouseInteractionContext::NoPlayState;
++    static bool sLastEnabled = false;
++    static bool sLastGameplayActive = false;
++    static bool sLastShipUiCapturing = false;
++    static bool sLastCaptured = false;
++    static bool sLastAltReleaseHeld = false;
++    const bool captured = window->IsMouseCaptured();
++    if (!sHasLoggedPolicy || interactionContext != sLastInteractionContext || enabled != sLastEnabled ||
++        gameplayActive != sLastGameplayActive ||
++        shipUiCapturing != sLastShipUiCapturing || captured != sLastCaptured || altReleaseHeld != sLastAltReleaseHeld) {
++        SPDLOG_INFO("[MouseMod] Capture policy: context={} fileNum={} enabled={} gameplay={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={} altHeld={} captured={} pauseState={} debugPause={} cutscene={}",
++                    Mouse_GetInteractionContextName(interactionContext), gSaveContext.fileNum, enabled, gameplayActive, shipUiCapturing,
++                    uiCapture.menuVisible, uiCapture.popupHovered,
++                    uiCapture.mainGameWindowHovered, uiCapture.wantsMouse, altReleaseHeld, captured,
++                    gPlayState != nullptr ? gPlayState->pauseCtx.state : -1,
++                    gPlayState != nullptr ? gPlayState->pauseCtx.debugState : -1,
++                    gPlayState != nullptr ? Player_InCsMode(gPlayState) : false);
++        sHasLoggedPolicy = true;
++        sLastInteractionContext = interactionContext;
++        sLastEnabled = enabled;
++        sLastGameplayActive = gameplayActive;
++        sLastShipUiCapturing = shipUiCapturing;
++        sLastCaptured = captured;
++        sLastAltReleaseHeld = altReleaseHeld;
++    }
++}
++
+ extern "C" {
+ void Mouse_UpdatePos() {
+     mouseCoord = GetWindow()->GetMousePos();
+@@ -28,15 +174,162 @@ void Mouse_UpdatePosRel() {
+     mouseCoordRel = GetWindow()->GetMouseDelta();
+ }
+ 
++#ifdef _WIN32
++static bool sKeyboardWasDown[256] = {};
++static int Mouse_PollTypedCharacter() {
++    const bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
++    int typed = 0;
++    for (int vk = 'A'; vk <= 'Z'; ++vk) {
++        const bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
++        const bool pressed = down && !sKeyboardWasDown[vk];
++        sKeyboardWasDown[vk] = down;
++        if (pressed && typed == 0) typed = shift ? vk : vk + ('a' - 'A');
++    }
++    for (int vk = '0'; vk <= '9'; ++vk) {
++        const bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
++        const bool pressed = down && !sKeyboardWasDown[vk];
++        sKeyboardWasDown[vk] = down;
++        if (pressed && typed == 0) typed = vk;
++    }
++    const int keys[] = { VK_BACK, VK_RETURN, VK_SPACE, VK_OEM_PERIOD, VK_OEM_MINUS };
++    const int values[] = { 8, 13, 32, '.', '-' };
++    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
++        const int vk = keys[i];
++        const bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
++        const bool pressed = down && !sKeyboardWasDown[vk];
++        sKeyboardWasDown[vk] = down;
++        if (pressed && typed == 0) typed = values[i];
++    }
++    return typed;
++}
++#endif
+ void Mouse_UpdateAll() {
++    Mouse_UpdateCapturePolicy();
+     Mouse_UpdatePos();
+     Mouse_UpdatePosRel();
++    const bool leftMouseDown = GetWindow()->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_LEFT);
++    sLeftMouseClickedThisFrame = leftMouseDown && !sLeftMouseWasDown;
++    sLeftMouseWasDown = leftMouseDown;
++#ifdef _WIN32
++    sTypedCharacterThisFrame = Mouse_PollTypedCharacter();
++#endif
++    if (GetWindow()->IsMouseCaptured() && CVAR_ENABLE_MOUSE_VALUE) {
++        sMouseDiagnosticDeltaX += mouseCoordRel.x;
++        sMouseDiagnosticDeltaY += mouseCoordRel.y;
++        if (++sMouseDiagnosticFrames >= 120) {
++            SPDLOG_INFO("[MouseMod] Captured input sample: deltaX={} deltaY={} gameplay={} shipUi={} freeLook={}",
++                        sMouseDiagnosticDeltaX, sMouseDiagnosticDeltaY, Mouse_IsGameplayActive(),
++                        Mouse_IsShipUiCapturing(), CVarGetInteger(CVAR_SETTING("FreeLook.Enabled"), 0));
++            sMouseDiagnosticFrames = 0;
++            sMouseDiagnosticDeltaX = 0.0f;
++            sMouseDiagnosticDeltaY = 0.0f;
++        }
++    } else {
++        sMouseDiagnosticFrames = 0;
++        sMouseDiagnosticDeltaX = 0.0f;
++        sMouseDiagnosticDeltaY = 0.0f;
++    }
++}
++bool Mouse_GetFileSelectInput(float* x, float* y) {
++    auto window = GetWindow();
++    const auto pos = window->GetMousePos();
++    const float width = static_cast<float>(window->GetWidth());
++    const float height = static_cast<float>(window->GetHeight());
++    const bool isDown = window->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_LEFT);
++    const bool guiCapturesMouse = Mouse_IsShipUiCapturing();
++    const bool clickEdge = isDown && !sFileSelectMouseWasDown;
++    const bool clicked = clickEdge && !guiCapturesMouse;
++    sFileSelectMouseWasDown = isDown;
++    if (width > 0.0f && height > 0.0f) {
++        // The original file-select screen is laid out in a centered 4:3, 320x240 coordinate space.
++        // Fit that viewport inside the window so window size, DPI, and letterboxing do not shift hit targets.
++        float viewportWidth = width;
++        float viewportHeight = height;
++        const float viewportAspect = 4.0f / 3.0f;
++        if (width / height > viewportAspect) {
++            viewportWidth = height * viewportAspect;
++        } else {
++            viewportHeight = width / viewportAspect;
++        }
++        const float offsetX = (width - viewportWidth) * 0.5f;
++        const float offsetY = (height - viewportHeight) * 0.5f;
++        *x = ((static_cast<float>(pos.x) - offsetX) / viewportWidth - 0.5f) * 320.0f;
++        *y = (0.5f - (static_cast<float>(pos.y) - offsetY) / viewportHeight) * 240.0f;
++    } else {
++        *x = 0.0f;
++        *y = 0.0f;
++    }
++    if (guiCapturesMouse) {
++        *x = 1000.0f;
++        *y = 1000.0f;
++    }
++    if (clickEdge) {
++        const MouseUiCaptureState uiCapture = Mouse_GetUiCaptureState();
++        SPDLOG_INFO("[MouseMod] File-select click: accepted={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={} screen=({}, {}) window=({}, {})",
++                    clicked, guiCapturesMouse, uiCapture.menuVisible, uiCapture.popupHovered,
++                    uiCapture.mainGameWindowHovered, uiCapture.wantsMouse, *x, *y, pos.x, pos.y);
++    }
++    return clicked;
++}
++bool Mouse_GetLeftClick() {
++    const bool leftMouseDown = GetWindow()->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_LEFT);
++    const bool clickFromPoll = leftMouseDown && !sLeftMouseWasDown;
++    const bool clicked = sLeftMouseClickedThisFrame || clickFromPoll;
++    sLeftMouseWasDown = leftMouseDown;
++    const MouseUiCaptureState uiCapture = Mouse_GetUiCaptureState();
++    const bool accepted = clicked && !uiCapture.CapturesMouse();
++    if (clicked) {
++        SPDLOG_INFO("[MouseMod] Logo/title click: accepted={} context={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={}",
++                    accepted, Mouse_GetInteractionContextName(Mouse_GetInteractionContext()), uiCapture.CapturesMouse(), uiCapture.menuVisible, uiCapture.popupHovered,
++                    uiCapture.mainGameWindowHovered, uiCapture.wantsMouse);
++    }
++    return accepted;
++}
++void Mouse_LogFileSelectOptionsHover(int option, float x, float y) {
++    SPDLOG_INFO("[MouseMod] File-select Options hover: option={} logical=({}, {})", option, x, y);
++}
++bool Mouse_GetFileSelectBack() {
++    auto window = GetWindow();
++    const bool isDown = window->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_RIGHT);
++    const bool clicked = isDown && !sFileSelectRightWasDown && !Mouse_IsShipUiCapturing();
++    sFileSelectRightWasDown = isDown;
++    return clicked;
++}
++float Mouse_GetFileSelectWheel() {
++    return Mouse_IsShipUiCapturing() ? 0.0f : Ship::WheelHandler::GetInstance()->GetCoords().y;
++}
++int Mouse_GetTypedCharacter() {
++    const MouseUiCaptureState uiCapture = Mouse_GetUiCaptureState();
++    if (uiCapture.CapturesKeyboard()) {
++        if (sTypedCharacterThisFrame != 0) {
++            SPDLOG_INFO("[MouseMod] Physical keyboard input blocked by Ship UI (menuVisible={} popupHovered={} mainGameHovered={} imguiWantsKeyboard={})",
++                        uiCapture.menuVisible, uiCapture.popupHovered, uiCapture.mainGameWindowHovered,
++                        uiCapture.wantsKeyboard);
++        }
++        sTypedCharacterThisFrame = 0;
++        return 0;
++    }
++    const int typed = sTypedCharacterThisFrame;
++    if (typed != 0) {
++        SPDLOG_INFO("[MouseMod] Physical keyboard input accepted for file-select name entry");
++    }
++    sTypedCharacterThisFrame = 0;
++    return typed;
+ }
+-
+ void Mouse_HandleThirdPerson(f32* newCamX, f32* newCamY) {
+     if (MOUSE_ENABLED) {
+         *newCamX -= mouseCoordRel.x * 40.0f;
+         *newCamY -= mouseCoordRel.y * 40.0f;
++        if (mouseCoordRel.x != 0.0f || mouseCoordRel.y != 0.0f) {
++            static unsigned int sCameraInputLogCooldown = 0;
++            if (sCameraInputLogCooldown == 0) {
++                SPDLOG_INFO("[MouseMod] Third-person camera received mouse delta: x={} y={}", mouseCoordRel.x,
++                            mouseCoordRel.y);
++                sCameraInputLogCooldown = 30;
++            } else {
++                --sCameraInputLogCooldown;
++            }
++        }
+     }
+ }
+ 
+@@ -149,6 +442,20 @@ void Mouse_RegisterHandleQuickspin() {
+     REGISTER_VB_SHOULD(VB_SHOULD_QUICKSPIN, { Mouse_HandleQuickspin(should, va_arg(args, s8*), va_arg(args, s8*)); });
+ }
+ 
++void Mouse_RegisterDefaultControls() {
++    CVarRegisterInteger(CVAR_ENABLE_MOUSE_NAME, 1);
++    CVarRegisterInteger(CVAR_SETTING("FreeLook.Enabled"), 1);
++}
++
++void Mouse_RegisterUpdateAll() {
++    // Update mouse state before the active game state's input/update code consumes it.
++    COND_HOOK(OnGameStateMainStart, true, Mouse_UpdateAll);
++}
++
++static RegisterShipInitFunc registerMouseDefaults(Mouse_RegisterDefaultControls);
++static RegisterShipInitFunc registerMouseUpdateAll(Mouse_RegisterUpdateAll);
++static RegisterShipInitFunc registerMouseCapturePolicy(Mouse_UpdateCapturePolicy,
++                                                       { CVAR_ENABLE_MOUSE_NAME });
+ static RegisterShipInitFunc registerShieldRecenter(Mouse_RegisterRecenterCursorOnShield, { CVAR_ENABLE_MOUSE_NAME });
+ static RegisterShipInitFunc registerFirstPerson(Mouse_RegisterHandleFirstPerson, { CVAR_ENABLE_MOUSE_NAME });
+ static RegisterShipInitFunc registerQuickspinCount(Mouse_RegisterUpdateQuickspinCount, { CVAR_ENABLE_MOUSE_NAME });
+diff --git a/soh/soh/Enhancements/controls/Mouse.h b/soh/soh/Enhancements/controls/Mouse.h
+index c2536018..f915a032 100644
+--- a/soh/soh/Enhancements/controls/Mouse.h
++++ b/soh/soh/Enhancements/controls/Mouse.h
+@@ -11,6 +11,12 @@ struct Player;
+ extern "C" {
+ #endif
+ void Mouse_UpdateAll();
++bool Mouse_GetFileSelectInput(float* x, float* y);
++bool Mouse_GetLeftClick();
++bool Mouse_GetFileSelectBack();
++float Mouse_GetFileSelectWheel();
++int Mouse_GetTypedCharacter();
++void Mouse_LogFileSelectOptionsHover(int option, float x, float y);
+ void Mouse_RecenterCursor();
+ void Mouse_HandleThirdPerson(f32* newCamX, f32* newCamY);
+ void Mouse_HandleFirstPerson(struct Player* player);
+diff --git a/soh/soh/Enhancements/controls/SohInputEditorWindow.cpp b/soh/soh/Enhancements/controls/SohInputEditorWindow.cpp
+index c02f310e..d5dbec15 100644
+--- a/soh/soh/Enhancements/controls/SohInputEditorWindow.cpp
++++ b/soh/soh/Enhancements/controls/SohInputEditorWindow.cpp
+@@ -18,7 +18,6 @@ using namespace UIWidgets;
+ 
+ static WidgetInfo freeLook;
+ static WidgetInfo mouseControl;
+-static WidgetInfo mouseAutoCapture;
+ static WidgetInfo rightStickOcarina;
+ static WidgetInfo dpadOcarina;
+ static WidgetInfo dpadPause;
+@@ -1373,10 +1372,6 @@ void SohInputEditorWindow::DrawCameraControlPanel() {
+     ImVec2 cursor = ImGui::GetCursorPos();
+     ImGui::SetCursorPos(ImVec2(cursor.x + 5, cursor.y + 5));
+     SohGui::mSohMenu->MenuDrawItem(mouseControl, static_cast<uint32_t>(ImGui::GetContentRegionAvail().x), THEME_COLOR);
+-    cursor = ImGui::GetCursorPos();
+-    ImGui::SetCursorPos(ImVec2(cursor.x + 5, cursor.y + 5));
+-    SohGui::mSohMenu->MenuDrawItem(mouseAutoCapture, static_cast<uint32_t>(ImGui::GetContentRegionAvail().x),
+-                                   THEME_COLOR);
+ 
+     Ship::GuiWindow::BeginGroupPanel("Aiming/First-Person Camera", ImGui::GetContentRegionAvail());
+     CVarCheckbox("Right Stick Aiming", CVAR_SETTING("Controls.RightStickAim"),
+@@ -1870,6 +1865,7 @@ void RegisterInputEditorWidgets() {
+     freeLook.CVar(CVAR_SETTING("FreeLook.Enabled"))
+         .Options(
+             CheckboxOptions()
++                .DefaultValue(true)
+                 .Color(THEME_COLOR)
+                 .Tooltip(
+                     "Enables free look camera control\nNote: You must remap C buttons off of the right stick in the "
+@@ -1878,37 +1874,22 @@ void RegisterInputEditorWidgets() {
+                     "Scene reload may be necessary to enable."));
+     SohGui::mSohMenu->AddSearchWidget({ freeLook, "Settings", "Controls", "Camera Controls" });
+ 
+-    mouseControl = { .name = "Enable Mouse Controls", .type = WidgetType::WIDGET_CVAR_CHECKBOX };
++    mouseControl = { .name = "Enable Mouse Controls (Auto Capture in Gameplay)", .type = WidgetType::WIDGET_CVAR_CHECKBOX };
+     mouseControl.CVar(CVAR_SETTING("EnableMouse"))
+         .Callback([](WidgetInfo& info) {
+-            bool enabled =
+-                CVarGetInteger(CVAR_SETTING("EnableMouse"), 0) && CVarGetInteger(CVAR_SETTING("AutoCaptureMouse"), 1);
+             auto wnd = std::dynamic_pointer_cast<Fast::Fast3dWindow>(Ship::Context::GetRawInstance()->GetWindow());
+-            wnd->SetAutoCaptureMouse(enabled);
++            // The per-frame mouse policy decides whether gameplay is active and whether Ship UI is open.
++            // Do not capture immediately from this callback: the cursor must remain visible in menus.
++            wnd->SetAutoCaptureMouse(false);
+         })
+         .Options(
+             CheckboxOptions()
++                .DefaultValue(true)
+                 .Color(THEME_COLOR)
+-                .Tooltip("Allows for using the mouse to control the camera (must enable Free Look), "
+-                         "aim with the shield, and perform quickspin attacks (quickly rotate the mouse then press B)\n"
+-                         "Press F2 to toggle mouse capture manually."));
++                .Tooltip("Enables mouse controls and automatically captures/hides the cursor during gameplay. "
++                         "The cursor is released in file select, pause/inventory menus, cutscenes, and Ship settings."));
+     SohGui::mSohMenu->AddSearchWidget({ mouseControl, "Settings", "Controls", "Camera Controls" });
+ 
+-    mouseAutoCapture = { .name = "Auto Capture Mouse Input", .type = WidgetType::WIDGET_CVAR_CHECKBOX };
+-    mouseAutoCapture.CVar(CVAR_SETTING("AutoCaptureMouse"))
+-        .Callback([](WidgetInfo& info) {
+-            bool enabled =
+-                CVarGetInteger(CVAR_SETTING("EnableMouse"), 0) && CVarGetInteger(CVAR_SETTING("AutoCaptureMouse"), 1);
+-            auto wnd = std::dynamic_pointer_cast<Fast::Fast3dWindow>(Ship::Context::GetRawInstance()->GetWindow());
+-            wnd->SetAutoCaptureMouse(enabled);
+-        })
+-        .Options(CheckboxOptions()
+-                     .Color(THEME_COLOR)
+-                     .Tooltip("When Mouse Controls are enabled, this toggles whether the program will automatically "
+-                              "hide the cursor "
+-                              "and capture mouse input when closing the menu."));
+-    SohGui::mSohMenu->AddSearchWidget({ mouseAutoCapture, "Settings", "Controls", "Camera Controls" });
+-
+     rightStickOcarina = { .name = "Right Stick Ocarina Playback", .type = WidgetType::WIDGET_CVAR_CHECKBOX };
+     rightStickOcarina.CVar(CVAR_SETTING("CustomOcarina.RightStick")).Options(CheckboxOptions().Color(THEME_COLOR));
+     SohGui::mSohMenu->AddSearchWidget({ rightStickOcarina, "Settings", "Controls", "Ocarina Controls" });
+diff --git a/soh/soh/Enhancements/cosmetics/CustomLogoTitle.cpp b/soh/soh/Enhancements/cosmetics/CustomLogoTitle.cpp
+index fb5d0cb3..6e2a701d 100644
+--- a/soh/soh/Enhancements/cosmetics/CustomLogoTitle.cpp
++++ b/soh/soh/Enhancements/cosmetics/CustomLogoTitle.cpp
+@@ -1,5 +1,7 @@
+ #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ #include "soh/ShipInit.hpp"
++#include <spdlog/spdlog.h>
+ 
+ #include "textures/nintendo_rogo_static/nintendo_rogo_static.h"
+ #include "assets/objects/gameplay_keep/gameplay_keep.h"
+@@ -182,7 +184,10 @@ void OnZTitleInitReplaceTitleMainWithCustom(void* gameState) {
+ void OnZTitleUpdatePressButtonToSkip(void* gameState) {
+     TitleContext* titleContext = (TitleContext*)gameState;
+ 
+-    if (CHECK_BTN_ANY(titleContext->state.input->press.button, BTN_A | BTN_B | BTN_START)) {
++    const bool mouseClicked = Mouse_GetLeftClick();
++    const bool controllerPressed = CHECK_BTN_ANY(titleContext->state.input->press.button, BTN_A | BTN_B | BTN_START);
++    if (mouseClicked || controllerPressed) {
++        SPDLOG_INFO("[MouseMod] Initial logo skip triggered: mouse={} controller={}", mouseClicked, controllerPressed);
+         // Force the title state to start fading to black and to last roughly 5 frames based on current fade in/out
+         titleContext->visibleDuration = 0;
+         titleContext->addAlpha = std::max<int16_t>((255 - titleContext->coverAlpha) / 5, 1);
+diff --git a/soh/src/code/z_demo.c b/soh/src/code/z_demo.c
+index ecf26bea..af92efc5 100644
+--- a/soh/src/code/z_demo.c
++++ b/soh/src/code/z_demo.c
+@@ -1,5 +1,6 @@
+ #include "global.h"
+ #include "z64camera.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ 
+ #include <string.h>
+ 
+@@ -512,7 +513,7 @@ void Cutscene_Command_Terminator(PlayState* play, CutsceneContext* csCtx, CsCmdB
+ 
+     if ((gSaveContext.gameMode != GAMEMODE_NORMAL) && (gSaveContext.gameMode != GAMEMODE_END_CREDITS) &&
+         (play->sceneNum != SCENE_HYRULE_FIELD) && (csCtx->frames > 20) &&
+-        (CHECK_BTN_ALL(play->state.input[0].press.button, BTN_A) ||
++        (Mouse_GetLeftClick() || CHECK_BTN_ALL(play->state.input[0].press.button, BTN_A) ||
+          CHECK_BTN_ALL(play->state.input[0].press.button, BTN_B) ||
+          CHECK_BTN_ALL(play->state.input[0].press.button, BTN_START)) &&
+         (gSaveContext.fileNum != 0xFEDC) && (play->transitionTrigger == TRANS_TRIGGER_OFF)) {
+diff --git a/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c b/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
+index 6290d65b..76be1264 100644
+--- a/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
++++ b/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include "z_en_mag.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ #include "objects/object_mag/object_mag.h"
+ #include <soh/GameVersions.h>
+ #include "soh/ResourceManagerHelpers.h"
+@@ -152,10 +153,21 @@ void EnMag_Update(Actor* thisx, PlayState* play) {
+     s32 pad[2];
+     EnMag* this = (EnMag*)thisx;
+     bool isMQ = ResourceMgr_IsGameMasterQuest();
+-
+-    if (gSaveContext.fileNum != 0xFEDC) {
++    bool mouseClicked = Mouse_GetLeftClick();
++
++    // The attract/title demo uses 0xFEDC before a save is loaded. Still allow a
++    // mouse click to leave the logo/demo and open file select.
++    if (gSaveContext.fileNum == 0xFEDC && mouseClicked) {
++        Audio_SetCutsceneFlag(0);
++        gSaveContext.gameMode = GAMEMODE_FILE_SELECT;
++        play->transitionTrigger = TRANS_TRIGGER_START;
++        play->transitionType = TRANS_TYPE_FADE_BLACK;
++        this->copyrightAlphaStep = 15;
++        this->fadeOutAlphaStep = 25;
++        this->globalState = MAG_STATE_FADE_OUT;
++    } else if (gSaveContext.fileNum != 0xFEDC) {
+         if (this->globalState < MAG_STATE_DISPLAY) {
+-            if (CHECK_BTN_ALL(play->state.input[0].press.button, BTN_START) ||
++            if (mouseClicked || CHECK_BTN_ALL(play->state.input[0].press.button, BTN_START) ||
+                 CHECK_BTN_ALL(play->state.input[0].press.button, BTN_A) ||
+                 CHECK_BTN_ALL(play->state.input[0].press.button, BTN_B)) {
+ 
+@@ -191,7 +203,7 @@ void EnMag_Update(Actor* thisx, PlayState* play) {
+             }
+         } else if (this->globalState >= MAG_STATE_DISPLAY) {
+             if (sDelayTimer == 0) {
+-                if (CHECK_BTN_ALL(play->state.input[0].press.button, BTN_START) ||
++                if (mouseClicked || CHECK_BTN_ALL(play->state.input[0].press.button, BTN_START) ||
+                     CHECK_BTN_ALL(play->state.input[0].press.button, BTN_A) ||
+                     CHECK_BTN_ALL(play->state.input[0].press.button, BTN_B)) {
+ 
+diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c
+index c8cd4703..b229e21a 100644
+--- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c
++++ b/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c
+@@ -22,6 +22,7 @@
+ #include "z64save.h"
+ #include "soh/SaveManager.h"
+ #include "soh/OTRGlobals.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ #include "soh/ResourceManagerHelpers.h"
+ #include "soh/ShipUtils.h"
+ 
+@@ -423,6 +424,46 @@ void FileChoose_UpdateMainMenu(GameState* thisx) {
+     FileChooseContext* this = (FileChooseContext*)thisx;
+     Input* input = &this->state.input[0];
+     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
++    float mouseX, mouseY;
++    const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++    if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++    const s16 buttonIndexBeforeMouse = this->buttonIndex;
++    bool mouseOverButton = false;
++    {
++        for (s16 i = 0; i < 3; ++i) {
++            const float top = this->buttonYOffsets[i] + 0x2C - (i * 0x10);
++            if (mouseX >= this->windowPosX - 6 && mouseX <= this->windowPosX + 0x3A && mouseY <= top &&
++                mouseY >= top - 0x10) {
++                this->buttonIndex = i;
++                mouseOverButton = true;
++                if (mouseClick) input->press.button |= BTN_A;
++                break;
++            }
++        }
++        for (s16 i = 0; i < 2; ++i) {
++            const float top = this->buttonYOffsets[i + 3] - 0x0C - (i * 0x10);
++            if (mouseX >= this->windowPosX - 6 && mouseX <= this->windowPosX + 0x3A && mouseY <= top &&
++                mouseY >= top - 0x10) {
++                this->buttonIndex = FS_BTN_MAIN_COPY + i;
++                mouseOverButton = true;
++                if (mouseClick) input->press.button |= BTN_A;
++                break;
++            }
++        }
++        {
++            const float top = this->buttonYOffsets[5] - 0x34;
++            if (mouseX >= this->windowPosX - 6 && mouseX <= this->windowPosX + 0x3A && mouseY <= top &&
++                mouseY >= top - 0x10) {
++                this->buttonIndex = FS_BTN_MAIN_OPTIONS;
++                mouseOverButton = true;
++                if (mouseClick) input->press.button |= BTN_A;
++            }
++        }
++    }
++    if (mouseOverButton && buttonIndexBeforeMouse != this->buttonIndex) {
++        Audio_PlaySoundGeneral(NA_SE_SY_FSEL_CURSOR, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
++                               &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
++    }
+ 
+     FileChoose_UpdateRandomizer();
+ 
+@@ -640,14 +681,35 @@ void FileChoose_UpdateQuestMenu(GameState* thisx) {
+ 
+     FileChoose_UpdateRandomizer();
+ 
+-    if (ABS(this->stickRelX) > 30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DLEFT | BTN_DRIGHT))) {
+-        if (this->stickRelX > 30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DRIGHT))) {
++    float mouseX, mouseY;
++    const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++    const bool mouseBack = Mouse_GetFileSelectBack();
++    s8 mouseQuestDirection = 0;
++    const bool hoverLeft = mouseX >= -112.0f && mouseX <= -80.0f && mouseY >= -36.0f && mouseY <= 6.0f;
++    const bool hoverRight = mouseX >= 84.0f && mouseX <= 116.0f && mouseY >= -36.0f && mouseY <= 6.0f;
++    const bool hoverLogo = mouseX >= -76.0f && mouseX <= 80.0f && mouseY >= -78.0f && mouseY <= 78.0f;
++    if (hoverLeft) {
++        this->stickLeftPrompt.arrowColorR = 255;
++        this->stickLeftPrompt.arrowColorG = 255;
++        this->stickLeftPrompt.arrowColorB = 100;
++        if (mouseClick) mouseQuestDirection = -1;
++    } else if (hoverRight) {
++        this->stickRightPrompt.arrowColorR = 255;
++        this->stickRightPrompt.arrowColorG = 255;
++        this->stickRightPrompt.arrowColorB = 100;
++        if (mouseClick) mouseQuestDirection = 1;
++    }
++    if (mouseBack) input->press.button |= BTN_B;
++    if (mouseClick && hoverLogo) input->press.button |= BTN_A;
++
++    if (mouseQuestDirection != 0 || ABS(this->stickRelX) > 30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DLEFT | BTN_DRIGHT))) {
++        if (mouseQuestDirection > 0 || (mouseQuestDirection == 0 && (this->stickRelX > 30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DRIGHT))))) {
+             this->questType[this->buttonIndex] += 1;
+             while (this->questType[this->buttonIndex] == QUEST_MASTER && !ResourceMgr_GameHasMasterQuest()) {
+                 // If Master Quest is selected without a Master Quest OTR present, skip past it.
+                 this->questType[this->buttonIndex] += 1;
+             }
+-        } else if (this->stickRelX < -30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DLEFT))) {
++        } else if (mouseQuestDirection < 0 || this->stickRelX < -30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DLEFT))) {
+             this->questType[this->buttonIndex] -= 1;
+             while (this->questType[this->buttonIndex] == QUEST_MASTER && !ResourceMgr_GameHasMasterQuest()) {
+                 // If Master Quest is selected without a Master Quest OTR present, skip past it.
+@@ -742,6 +804,23 @@ void FileChoose_UpdateRandomizerMenu(GameState* thisx) {
+         this->randomizerUIAlpha = 255;
+     }
+ 
++    float mouseX, mouseY;
++    const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++    if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++    for (s16 i = RSM_START_RANDOMIZER; i <= RSM_OPEN_RANDOMIZER_SETTINGS; ++i) {
++        const float rowY = 40.0f - (i * 16.0f);
++        if (mouseX >= -110.0f && mouseX <= 110.0f && mouseY >= rowY - 8.0f && mouseY <= rowY + 8.0f) {
++            if (this->randomizerIndex != i) {
++                this->randomizerIndex = i;
++                GameInteractor_ExecuteOnUpdateFileRandomizerOptionSelection(this->randomizerIndex);
++                Audio_PlaySoundGeneral(NA_SE_SY_FSEL_CURSOR, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
++                                       &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
++            }
++            if (mouseClick) input->press.button |= BTN_A;
++            break;
++        }
++    }
++
+     // Move menu selection up or down.
+     if (ABS(this->stickRelY) > 30 || (dpad && CHECK_BTN_ANY(input->press.button, BTN_DDOWN | BTN_DUP))) {
+         // Move down
+@@ -2376,6 +2455,26 @@ void FileChoose_ConfirmFile(GameState* thisx) {
+     FileChooseContext* this = (FileChooseContext*)thisx;
+     Input* input = &this->state.input[0];
+     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
++    float mouseX, mouseY;
++    const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++    const s16 previousConfirmButton = this->confirmButtonIndex;
++    bool mouseOverButton = false;
++    if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++    if (mouseX >= this->windowPosX - 0x0A && mouseX <= this->windowPosX + 0x3E) {
++        for (s16 i = 0; i < 2; ++i) {
++            const float top = this->buttonYOffsets[FS_BTN_SELECT_YES + i] - 0x0C - (i * 0x10);
++            if (mouseY <= top && mouseY >= top - 0x18) {
++                this->confirmButtonIndex = i;
++                mouseOverButton = true;
++                if (mouseClick) input->press.button |= BTN_A;
++                break;
++            }
++        }
++    }
++    if (mouseOverButton && previousConfirmButton != this->confirmButtonIndex) {
++        Audio_PlaySoundGeneral(NA_SE_SY_FSEL_CURSOR, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
++                               &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
++    }
+ 
+     if (CHECK_BTN_ALL(input->press.button, BTN_START) || (CHECK_BTN_ALL(input->press.button, BTN_A))) {
+         if (this->confirmButtonIndex == FS_BTN_CONFIRM_YES) {
+diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_copy_erase.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_copy_erase.c
+index fe8c33fa..13ab879c 100644
+--- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_copy_erase.c
++++ b/soh/src/overlays/gamestates/ovl_file_choose/z_file_copy_erase.c
+@@ -1,4 +1,5 @@
+ #include "file_choose.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
+ #include "soh/SaveManager.h"
+ 
+@@ -57,6 +58,51 @@ void FileChoose_SetupCopySource(GameState* thisx) {
+ }
+ 
+ static s16 sLastCopyEraseButtonIndex;
++static void FileChoose_ApplyMouseFileSelection(FileChooseContext* this, Input* input) {
++    float mouseX, mouseY;
++    const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++    const s16 previousButtonIndex = this->buttonIndex;
++    bool mouseOverButton = false;
++    if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++    if (mouseX >= this->windowPosX - 6 && mouseX <= this->windowPosX + 0x3A) {
++        for (s16 i = 0; i < 3; ++i) {
++            const float top = this->buttonYOffsets[i] + 0x2C - (i * 0x10);
++            if (mouseY <= top && mouseY >= top - 0x10) {
++                this->buttonIndex = i;
++                mouseOverButton = true;
++                if (mouseClick) input->press.button |= BTN_A;
++                break;
++            }
++        }
++        if (!mouseOverButton) {
++            const float quitTop = this->buttonYOffsets[4] - 0x1C;
++            if (mouseY <= quitTop && mouseY >= quitTop - 0x10) {
++                this->buttonIndex = this->configMode == CM_ERASE_SELECT ? FS_BTN_ERASE_QUIT : FS_BTN_COPY_QUIT;
++                mouseOverButton = true;
++                if (mouseClick) input->press.button |= BTN_A;
++            }
++        }
++    }
++    if (mouseOverButton && previousButtonIndex != this->buttonIndex) {
++        Audio_PlaySoundGeneral(NA_SE_SY_FSEL_CURSOR, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
++                               &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
++    }
++}
++static void FileChoose_ApplyMouseConfirmation(FileChooseContext* this, Input* input) {
++    float mouseX, mouseY;
++    const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++    if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++    if (mouseX < this->windowPosX - 0x0A || mouseX > this->windowPosX + 0x3E) return;
++    for (s16 i = 0; i < 2; ++i) {
++        const float top = this->buttonYOffsets[i + 3] - 0x0C - (i * 0x10);
++        if (mouseY <= top && mouseY >= top - 0x18) {
++            this->buttonIndex = i;
++            if (mouseClick) input->press.button |= BTN_A;
++            return;
++        }
++    }
++}
++
+ 
+ /**
+  * Allow the player to select a file to copy or exit back to the main menu.
+@@ -65,6 +111,7 @@ static s16 sLastCopyEraseButtonIndex;
+ void FileChoose_SelectCopySource(GameState* thisx) {
+     FileChooseContext* this = (FileChooseContext*)thisx;
+     Input* input = &this->state.input[0];
++    FileChoose_ApplyMouseFileSelection(this, input);
+     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
+ 
+     if (((this->buttonIndex == FS_BTN_COPY_QUIT) && CHECK_BTN_ANY(input->press.button, BTN_A | BTN_START)) ||
+@@ -186,6 +233,7 @@ void FileChoose_SetupCopyDest2(GameState* thisx) {
+ void FileChoose_SelectCopyDest(GameState* thisx) {
+     FileChooseContext* this = (FileChooseContext*)thisx;
+     Input* input = &this->state.input[0];
++    FileChoose_ApplyMouseFileSelection(this, input);
+     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
+ 
+     if (((this->buttonIndex == FS_BTN_COPY_QUIT) && CHECK_BTN_ANY(input->press.button, BTN_A | BTN_START)) ||
+@@ -378,6 +426,7 @@ void FileChoose_SetupCopyConfirm2(GameState* thisx) {
+ void FileChoose_CopyConfirm(GameState* thisx) {
+     FileChooseContext* this = (FileChooseContext*)thisx;
+     Input* input = &this->state.input[0];
++    FileChoose_ApplyMouseConfirmation(this, input);
+     u16 dayTime;
+     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
+ 
+@@ -709,6 +758,7 @@ void FileChoose_SetupEraseSelect(GameState* thisx) {
+ void FileChoose_EraseSelect(GameState* thisx) {
+     FileChooseContext* this = (FileChooseContext*)thisx;
+     Input* input = &this->state.input[0];
++    FileChoose_ApplyMouseFileSelection(this, input);
+     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
+ 
+     if (((this->buttonIndex == FS_BTN_COPY_QUIT) && CHECK_BTN_ANY(input->press.button, BTN_A | BTN_START)) ||
+@@ -855,6 +905,7 @@ void FileChoose_SetupEraseConfirm2(GameState* thisx) {
+ void FileChoose_EraseConfirm(GameState* thisx) {
+     FileChooseContext* this = (FileChooseContext*)thisx;
+     Input* input = &this->state.input[0];
++    FileChoose_ApplyMouseConfirmation(this, input);
+     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
+ 
+     if (((this->buttonIndex != FS_BTN_CONFIRM_YES) && CHECK_BTN_ANY(input->press.button, BTN_A | BTN_START)) ||
+diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
+index 6d1e1d57..dd668f2e 100644
+--- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
++++ b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
+@@ -5,6 +5,7 @@
+ #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
+ #include "soh/SaveManager.h"
+ #include "soh/ResourceManagerHelpers.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ 
+ // File based on matching decomp for z_file_nameset_NES on N64 1.0 https://decomp.me/scratch/1tru6
+ // Edited to follow port's stage of documentation and implemented enhancements found in z_file_nameset_PAL.c
+@@ -441,6 +442,7 @@ void FileChoose_DrawNameEntryNES(GameState* thisx) {
+     s16 tmp;
+     u16 dayTime;
+     s16 validName;
++    bool keyboardBackspace = false;
+     u8* filename = Save_GetSaveMetaInfo(this->buttonIndex)->playerName;
+     OPEN_DISPS(this->state.gfxCtx);
+ 
+@@ -528,13 +530,69 @@ void FileChoose_DrawNameEntryNES(GameState* thisx) {
+     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, 255);
+ 
+     if (this->configMode == CM_NAME_ENTRY) {
++        float mouseX, mouseY;
++        const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++        if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++        if (mouseX >= -0x60 && mouseX < 0x70 && mouseY <= 0x26 && mouseY > -0x2E) {
++            const s16 col = (s16)((mouseX + 0x60) / 0x10);
++            const s16 row = (s16)((0x26 - mouseY) / 0x10);
++            if (col >= 0 && col < 13 && row >= 0 && row < 5) {
++                this->charPage = FS_CHAR_PAGE_ENG;
++                this->kbdX = col;
++                this->kbdY = row;
++                this->charIndex = row * 13 + col;
++                this->kbdButton = FS_KBD_BTN_NONE;
++                if (mouseClick) input->press.button |= BTN_A;
++            }
++        } else if (mouseY >= -66.0f && mouseY <= -40.0f && mouseX >= 30.0f && mouseX <= 62.0f) {
++            // Backspace button (left arrow) beside END in the on-screen keyboard.
++            this->kbdY = 5;
++            this->kbdX = FS_KBD_BTN_BACKSPACE;
++            this->kbdButton = FS_KBD_BTN_BACKSPACE;
++            if (mouseClick) input->press.button |= BTN_A;
++        } else if (mouseY >= -66.0f && mouseY <= -40.0f && mouseX > 62.0f && mouseX <= 128.0f) {
++            this->kbdY = 5;
++            this->kbdX = FS_KBD_BTN_END;
++            this->kbdButton = FS_KBD_BTN_END;
++            if (mouseClick) input->press.button |= BTN_A;
++        }
++        {
++            const int typed = Mouse_GetTypedCharacter();
++            if (typed == 13) {
++                input->press.button |= BTN_START;
++            } else if (typed == 8) {
++                keyboardBackspace = true;
++            } else {
++                s16 index = -1;
++                if (typed >= 'A' && typed <= 'Z') index = typed - 'A';
++                else if (typed >= 'a' && typed <= 'z') index = 26 + typed - 'a';
++                else if (typed >= '1' && typed <= '9') index = 52 + typed - '1';
++                else if (typed == '0') index = 61;
++                else if (typed == '.') index = 62;
++                else if (typed == '-') index = 63;
++                else if (typed == ' ') index = 64;
++                if (index >= 0) {
++                    this->charPage = FS_CHAR_PAGE_ENG;
++                    this->kbdX = index % 13;
++                    this->kbdY = index / 13;
++                    this->charIndex = index;
++                    this->kbdButton = FS_KBD_BTN_NONE;
++                    // Some keyboard layouts also map C to the controller B button.
++                    // Do not let that mapping turn a typed character into Back/Cancel.
++                    input->press.button &= ~BTN_B;
++                    input->press.button |= BTN_A;
++                }
++            }
++        }
+         if (CHECK_BTN_ALL(input->press.button, BTN_START)) {
+             Audio_PlaySoundGeneral(NA_SE_SY_FSEL_DECIDE_L, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
+                                    &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
+             this->kbdY = 5;
+             this->kbdX = 4;
+-        } else if (CHECK_BTN_ALL(input->press.button, BTN_B)) {
+-            if ((this->newFileNameCharCount == 7) && (filename[7] != 0xDF)) {
++        } else if (CHECK_BTN_ALL(input->press.button, BTN_B) || keyboardBackspace) {
++            if (keyboardBackspace && this->newFileNameCharCount == 0) {
++                // Physical Backspace edits the name but does not leave the name-entry screen.
++            } else if ((this->newFileNameCharCount == 7) && (filename[7] != 0xDF)) {
+                 for (i = this->newFileNameCharCount; i < 7; i++) {
+                     filename[i] = filename[i + 1];
+                 }
+@@ -991,12 +1049,53 @@ void FileChoose_StartOptionsNES(GameState* thisx) {
+ }
+ 
+ static u8 sSelectedSetting;
++static s16 sLastMouseOptionHover = -1;
+ 
+ void FileChoose_UpdateOptionsMenuNES(GameState* thisx) {
+     FileChooseContext* this = (FileChooseContext*)thisx;
+     // SramContext* sramCtx = &this->sramCtx;
+     Input* input = &this->state.input[0];
+     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
++    float mouseX, mouseY;
++    const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++    s16 mouseHoverOption = -1;
++    if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++    {
++        if ((mouseY >= 12.0f && mouseY <= 32.0f) || (mouseY >= 40.0f && mouseY <= 55.0f)) {
++            sSelectedSetting = FS_SETTING_AUDIO;
++            mouseHoverOption = -1;
++            if (mouseY >= 12.0f && mouseY <= 32.0f) {
++                // These are the centers of the four rendered 48-unit labels in the 320x240 file-select view.
++                // Keep the hitboxes aligned to the graphics rather than spreading them across the whole row.
++                const float audioSlotCenters[] = { -74.0f, -23.0f, 27.0f, 77.0f };
++                s16 closest = 0;
++                for (s16 i = 1; i < 4; ++i) {
++                    if (ABS(mouseX - audioSlotCenters[i]) < ABS(mouseX - audioSlotCenters[closest])) closest = i;
++                }
++                if (ABS(mouseX - audioSlotCenters[closest]) <= 24.0f) {
++                    mouseHoverOption = closest;
++                    if (mouseClick) {
++                        gSaveContext.audioSetting = closest;
++                    }
++                }
++            }
++        } else if ((mouseY >= -44.0f && mouseY <= -20.0f) || (mouseY >= -16.0f && mouseY <= 2.0f)) {
++            sSelectedSetting = FS_SETTING_TARGET;
++            mouseHoverOption = -1;
++            if (mouseY >= -44.0f && mouseY <= -20.0f && mouseX >= -125.0f && mouseX <= 40.0f) {
++                mouseHoverOption = mouseX < -75.0f ? 4 : 5;
++            }
++            if (mouseClick && mouseY >= -44.0f && mouseY <= -20.0f) {
++                gSaveContext.zTargetSetting = mouseX < -75.0f ? FS_TARGET_SWITCH : FS_TARGET_HOLD;
++            }
++        }
++    }
++    if (mouseHoverOption >= 0 && mouseHoverOption != sLastMouseOptionHover) {
++        Audio_PlaySoundGeneral(NA_SE_SY_FSEL_CURSOR, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
++                               &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
++        Mouse_LogFileSelectOptionsHover(mouseHoverOption, mouseX, mouseY);
++    }
++    sLastMouseOptionHover = mouseHoverOption;
+ 
+     if (CHECK_BTN_ALL(input->press.button, BTN_B)) {
+         Audio_PlaySoundGeneral(NA_SE_SY_FSEL_DECIDE_L, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
+@@ -1004,6 +1103,7 @@ void FileChoose_UpdateOptionsMenuNES(GameState* thisx) {
+         this->prevConfigMode = this->configMode;
+         this->configMode = CM_OPTIONS_TO_MAIN;
+         sLastOptionButtonIndex = -1;
++        sLastMouseOptionHover = -1;
+         // sramCtx->readBuff[0] = gSaveContext.audioSetting;
+         // sramCtx->readBuff[1] = gSaveContext.zTargetSetting;
+         // osSyncPrintf("ＳＡＶＥ");
+@@ -1195,7 +1295,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
+ 
+     for (i = 0, vtx = 0; i < 4; i++, vtx += 4) {
+         gDPPipeSync(POLY_OPA_DISP++);
+-        if (i == gSaveContext.audioSetting) {
++        if (sLastMouseOptionHover == i) {
++            gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cursorPrimRed, cursorPrimGreen, cursorPrimBlue,
++                            this->titleAlpha[0]);
++            gDPSetEnvColor(POLY_OPA_DISP++, cursorEnvRed, cursorEnvGreen, cursorEnvBlue, 255);
++        } else if (i == gSaveContext.audioSetting) {
+             if (sSelectedSetting == FS_SETTING_AUDIO) {
+                 gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cursorPrimRed, cursorPrimGreen, cursorPrimBlue,
+                                 this->titleAlpha[0]);
+@@ -1223,7 +1327,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
+     for (; i < 6; i++, vtx += 4) {
+         gDPPipeSync(POLY_OPA_DISP++);
+ 
+-        if (i == (gSaveContext.zTargetSetting + 4)) {
++        if (sLastMouseOptionHover == i) {
++            gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cursorPrimRed, cursorPrimGreen, cursorPrimBlue,
++                            this->titleAlpha[0]);
++            gDPSetEnvColor(POLY_OPA_DISP++, cursorEnvRed, cursorEnvGreen, cursorEnvBlue, 0xFF);
++        } else if (i == (gSaveContext.zTargetSetting + 4)) {
+             if (sSelectedSetting != FS_SETTING_AUDIO) {
+                 gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cursorPrimRed, cursorPrimGreen, cursorPrimBlue,
+                                 this->titleAlpha[0]);
