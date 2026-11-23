@@ -1,0 +1,42 @@
+diff --git a/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp b/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp
+index c431c34..3df2c84 100644
+--- a/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp
++++ b/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp
+@@ -46,20 +46,28 @@ void ControllerDefaultMappings::SetDefaultKeyboardKeyToButtonMappings(
+     }
+ 
+     Ship::ControllerDefaultMappings::SetDefaultKeyboardKeyToButtonMappings({
+-        { BTN_A, { Ship::KbScancode::LUS_KB_X } },
++        // Vanilla Mouse & Keyboard: padrao do mod (so vale para quem nunca personalizou os botoes).
++        { BTN_A, { Ship::KbScancode::LUS_KB_X, Ship::KbScancode::LUS_KB_CONTROL } },
++        { (CONTROLLERBUTTONS_T)0x01000000, { Ship::KbScancode::LUS_KB_F } }, // Chat/Dialogo (BTN_CUSTOM_DIALOGUE) = F
+         { BTN_B, { Ship::KbScancode::LUS_KB_C } },
+-        { BTN_L, { Ship::KbScancode::LUS_KB_E } },
++        { BTN_L, { Ship::KbScancode::LUS_KB_Q } },
+         { BTN_R, { Ship::KbScancode::LUS_KB_R } },
+-        { BTN_Z, { Ship::KbScancode::LUS_KB_Z } },
+-        { BTN_START, { Ship::KbScancode::LUS_KB_SPACE } },
+-        { BTN_CUP, { Ship::KbScancode::LUS_KB_ARROWKEY_UP } },
+-        { BTN_CDOWN, { Ship::KbScancode::LUS_KB_ARROWKEY_DOWN } },
+-        { BTN_CLEFT, { Ship::KbScancode::LUS_KB_ARROWKEY_LEFT } },
+-        { BTN_CRIGHT, { Ship::KbScancode::LUS_KB_ARROWKEY_RIGHT } },
++        { BTN_Z, { Ship::KbScancode::LUS_KB_SPACE } },
++        { BTN_START, { Ship::KbScancode::LUS_KB_E } },
++        { BTN_CUP, { Ship::KbScancode::LUS_KB_N } },
++        { BTN_CDOWN, { Ship::KbScancode::LUS_KB_2 } },
++        { BTN_CLEFT, { Ship::KbScancode::LUS_KB_1 } },
++        { BTN_CRIGHT, { Ship::KbScancode::LUS_KB_3 } },
+         { BTN_DUP, { Ship::KbScancode::LUS_KB_T } },
+         { BTN_DDOWN, { Ship::KbScancode::LUS_KB_G } },
+-        { BTN_DLEFT, { Ship::KbScancode::LUS_KB_F } },
++        { BTN_DLEFT, { Ship::KbScancode::LUS_KB_V } },
+         { BTN_DRIGHT, { Ship::KbScancode::LUS_KB_H } },
++        // Notas da ocarina customizada (BTN_CUSTOM_OCARINA_* de soh/OTRGlobals.h): D4=Q, F4=S, A4=D, B4=A, D5=W.
++        { (CONTROLLERBUTTONS_T)0x00010000, { Ship::KbScancode::LUS_KB_Q } },
++        { (CONTROLLERBUTTONS_T)0x00020000, { Ship::KbScancode::LUS_KB_S } },
++        { (CONTROLLERBUTTONS_T)0x00040000, { Ship::KbScancode::LUS_KB_D } },
++        { (CONTROLLERBUTTONS_T)0x00080000, { Ship::KbScancode::LUS_KB_A } },
++        { (CONTROLLERBUTTONS_T)0x00100000, { Ship::KbScancode::LUS_KB_W } },
+     });
+ }
+ 
