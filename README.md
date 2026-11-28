@@ -85,6 +85,7 @@ exemplo/ponto de partida para tradutores sobrescreverem os ícones (caminho `alt
 
 ## Documentos
 
+- `docs/SCOPE.md` — o que o mod cobre, o que fica de fora e limitações de janela.
 - `docs/STAGE3_TEST_MATRIX.md` — estado dos 23 testes da Etapa 3, lojas, bugs e impedimentos.
 - `docs/STAGE3_USER_CHECKLIST.md` — o que testar à mão.
 - `docs/STAGE3_AUDIT.md`, `STAGE3_PAUSE_AUDIT.md`, `STAGE3_FILESELECT_BASELINE.md`, `STAGE3_ICONS_PLAN.md`, `STAGE3_USER_BACKLOG.md` — auditorias e pedidos (histórico).

@@ -462,10 +462,10 @@ index 016be3ed..58461d22 100644
 \ No newline at end of file
 +static RegisterShipInitFunc initFunc(RegisterBossRush);
 diff --git a/soh/soh/Enhancements/controls/Mouse.cpp b/soh/soh/Enhancements/controls/Mouse.cpp
-index 9cadf0a8..39ce6149 100644
+index 9cadf0a8..74d15ebc 100644
 --- a/soh/soh/Enhancements/controls/Mouse.cpp
 +++ b/soh/soh/Enhancements/controls/Mouse.cpp
-@@ -2,41 +2,1359 @@
+@@ -2,37 +2,1320 @@
  #include "soh/OTRGlobals.h"
  #include "z64player.h"
  #include "global.h"
@@ -504,8 +504,6 @@ index 9cadf0a8..39ce6149 100644
 +static bool sLeftMouseClickedThisFrame = false;
 +static int sTypedCharacterThisFrame = 0;
 +static unsigned int sMouseDiagnosticFrames = 0;
-+static float sMouseDiagnosticDeltaX = 0.0f;
-+static float sMouseDiagnosticDeltaY = 0.0f;
 +
 +#ifdef _WIN32
 +struct MouseTestInputBlock {
@@ -1012,7 +1010,7 @@ index 9cadf0a8..39ce6149 100644
 +        }
 +    }
 +    if (policy != sLastPolicy || active != sLastActive) {
-+        SPDLOG_INFO("[MouseMod] Auto cursor visibility: context={} policy={} active={} (enabled={} option={} userForcesCursor={} focused={})",
++        SPDLOG_DEBUG("[MouseMod] Auto cursor visibility: context={} policy={} active={} (enabled={} option={} userForcesCursor={} focused={})",
 +                    Mouse_GetInteractionContextName(context), Mouse_GetCursorPolicyName(policy), active, enabled,
 +                    optionOn, userForcesCursor, applicationFocused);
 +        sLastPolicy = policy;
@@ -1080,7 +1078,7 @@ index 9cadf0a8..39ce6149 100644
 +        gameplayActive != sLastGameplayActive ||
 +        applicationFocused != sLastApplicationFocused || shipUiCapturing != sLastShipUiCapturing ||
 +        captured != sLastCaptured || altReleaseHeld != sLastAltReleaseHeld) {
-+        SPDLOG_INFO("[MouseMod] Capture policy: context={} fileNum={} enabled={} gameplay={} focused={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={} altHeld={} captured={} pauseState={} debugPause={} cutscene={}",
++        SPDLOG_DEBUG("[MouseMod] Capture policy: context={} fileNum={} enabled={} gameplay={} focused={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={} altHeld={} captured={} pauseState={} debugPause={} cutscene={}",
 +                    Mouse_GetInteractionContextName(interactionContext), gSaveContext.fileNum, enabled, gameplayActive,
 +                    applicationFocused, shipUiCapturing,
 +                    uiCapture.menuVisible, uiCapture.popupHovered,
@@ -1330,7 +1328,7 @@ index 9cadf0a8..39ce6149 100644
 +    if (sInputFrame < sInputBlockedUntil) return;
 +    sLastInputDevice = device;
 +    sInputBlockedUntil = sInputFrame + 30;
-+    SPDLOG_INFO("[MouseMod] Last input device -> {} ({})",
++    SPDLOG_DEBUG("[MouseMod] Last input device -> {} ({})",
 +                device == MOUSE_INPUT_DEVICE_KEYBOARD ? "keyboard"
 +                : device == MOUSE_INPUT_DEVICE_MOUSE  ? "mouse"
 +                                                      : "gamepad",
@@ -1542,22 +1540,6 @@ index 9cadf0a8..39ce6149 100644
 +        mouseCoordRel.y = static_cast<int32_t>(sMouseTestDeltaY);
 +    }
 +#endif
-+    if (GetWindow()->IsMouseCaptured() && CVAR_ENABLE_MOUSE_VALUE) {
-+        sMouseDiagnosticDeltaX += mouseCoordRel.x;
-+        sMouseDiagnosticDeltaY += mouseCoordRel.y;
-+        if (++sMouseDiagnosticFrames >= 120) {
-+            SPDLOG_INFO("[MouseMod] Captured input sample: deltaX={} deltaY={} gameplay={} shipUi={} freeLook={}",
-+                        sMouseDiagnosticDeltaX, sMouseDiagnosticDeltaY, Mouse_IsGameplayActive(),
-+                        Mouse_IsShipUiCapturing(), CVarGetInteger(CVAR_SETTING("FreeLook.Enabled"), 0));
-+            sMouseDiagnosticFrames = 0;
-+            sMouseDiagnosticDeltaX = 0.0f;
-+            sMouseDiagnosticDeltaY = 0.0f;
-+        }
-+    } else {
-+        sMouseDiagnosticFrames = 0;
-+        sMouseDiagnosticDeltaX = 0.0f;
-+        sMouseDiagnosticDeltaY = 0.0f;
-+    }
 +    Mouse_UpdateLastInputDevice();
 +    Mouse_UpdateGameplayGestures();
 +}
@@ -1586,31 +1568,30 @@ index 9cadf0a8..39ce6149 100644
 +    const bool clicked = MouseMod::AcceptClick(MouseMod::Button::Left, clickEdge, guiCapturesMouse);
 +    sFileSelectMouseWasDown = isDown;
 +    if (width > 0.0f && height > 0.0f) {
-+        // The original file-select screen is laid out in a centered 4:3, 320x240 coordinate space.
-+        // Fit that viewport inside the window so window size, DPI, and letterboxing do not shift hit targets.
-+        float viewportWidth = width;
-+        float viewportHeight = height;
-+        const float viewportAspect = 4.0f / 3.0f;
-+        if (width / height > viewportAspect) {
-+            viewportWidth = height * viewportAspect;
-+        } else {
-+            viewportHeight = width / viewportAspect;
-+        }
++        // Menus use a centered 4:3, 320x240 space. The renderer keeps the 240 logical lines over the full height at
++        // any aspect: wide windows get extra room at the sides, narrow ones crop the sides (offsetX < 0).
++        const float viewportHeight = height;
++        const float viewportWidth = height * 4.0f / 3.0f;
 +        const float offsetX = (width - viewportWidth) * 0.5f;
-+        const float offsetY = (height - viewportHeight) * 0.5f;
++        const float offsetY = 0.0f;
 +        *x = ((mouseX - offsetX) / viewportWidth - 0.5f) * 320.0f;
 +        *y = (0.5f - (mouseY - offsetY) / viewportHeight) * 240.0f;
 +    } else {
 +        *x = 0.0f;
 +        *y = 0.0f;
 +    }
-+    if (guiCapturesMouse || !mouseEnabled) {
++    // GetCursorPos e global: sem foco, o ponteiro sobre outra janela nao deve mexer nos menus do jogo.
++    bool unfocused = !Mouse_IsApplicationFocused();
++#ifdef _WIN32
++    unfocused = unfocused && !sMouseTestPointerActive; // entrada de teste conta como foco
++#endif
++    if (guiCapturesMouse || !mouseEnabled || unfocused) {
 +        *x = 1000.0f;
 +        *y = 1000.0f;
 +    }
 +    if (clickEdge) {
 +        const MouseUiCaptureState uiCapture = Mouse_GetUiCaptureState();
-+        SPDLOG_INFO("[MouseMod] File-select click: accepted={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={} screen=({}, {}) window=({}, {})",
++        SPDLOG_DEBUG("[MouseMod] File-select click: accepted={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={} screen=({}, {}) window=({}, {})",
 +                    clicked, guiCapturesMouse, uiCapture.menuVisible, uiCapture.popupHovered,
 +                    uiCapture.mainGameWindowHovered, uiCapture.wantsMouse, *x, *y, mouseX, mouseY);
 +    }
@@ -1643,14 +1624,11 @@ index 9cadf0a8..39ce6149 100644
 +    const bool accepted = MouseMod::AcceptClick(MouseMod::Button::Left, clicked, uiCapture.CapturesMouse(),
 +                                                CVAR_ENABLE_MOUSE_VALUE != 0);
 +    if (clicked && CVAR_ENABLE_MOUSE_VALUE != 0) {
-+        SPDLOG_INFO("[MouseMod] Logo/title click: accepted={} context={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={}",
++        SPDLOG_DEBUG("[MouseMod] Logo/title click: accepted={} context={} shipUi={} menuVisible={} popupHovered={} mainGameHovered={} imguiWantsMouse={}",
 +                    accepted, Mouse_GetInteractionContextName(Mouse_GetInteractionContext()), uiCapture.CapturesMouse(), uiCapture.menuVisible, uiCapture.popupHovered,
 +                    uiCapture.mainGameWindowHovered, uiCapture.wantsMouse);
 +    }
 +    return accepted;
-+}
-+void Mouse_LogFileSelectOptionsHover(int option, float x, float y) {
-+    SPDLOG_INFO("[MouseMod] File-select Options hover: option={} logical=({}, {})", option, x, y);
 +}
 +bool Mouse_GetFileSelectBack() {
 +    auto window = GetWindow();
@@ -1792,7 +1770,7 @@ index 9cadf0a8..39ce6149 100644
 +    const MouseUiCaptureState uiCapture = Mouse_GetUiCaptureState();
 +    if (uiCapture.CapturesKeyboard()) {
 +        if (sTypedCharacterThisFrame != 0) {
-+            SPDLOG_INFO("[MouseMod] Physical keyboard input blocked by Ship UI (menuVisible={} popupHovered={} mainGameHovered={} imguiWantsKeyboard={})",
++            SPDLOG_DEBUG("[MouseMod] Physical keyboard input blocked by Ship UI (menuVisible={} popupHovered={} mainGameHovered={} imguiWantsKeyboard={})",
 +                        uiCapture.menuVisible, uiCapture.popupHovered, uiCapture.mainGameWindowHovered,
 +                        uiCapture.wantsKeyboard);
 +        }
@@ -1804,30 +1782,13 @@ index 9cadf0a8..39ce6149 100644
 +    if (typed == 0 && sMouseTestTextPosition < sMouseTestTextLength) {
 +        typed = static_cast<unsigned char>(sMouseTestText[sMouseTestTextPosition++]);
 +    }
-+    if (typed != 0) {
-+        SPDLOG_INFO("[MouseMod] Physical keyboard input accepted for file-select name entry");
-+    }
 +    sTypedCharacterThisFrame = 0;
 +    return typed;
 +}
  void Mouse_HandleThirdPerson(f32* newCamX, f32* newCamY) {
      if (MOUSE_ENABLED) {
          *newCamX -= mouseCoordRel.x * 40.0f;
-         *newCamY -= mouseCoordRel.y * 40.0f;
-+        if (mouseCoordRel.x != 0.0f || mouseCoordRel.y != 0.0f) {
-+            static unsigned int sCameraInputLogCooldown = 0;
-+            if (sCameraInputLogCooldown == 0) {
-+                SPDLOG_INFO("[MouseMod] Third-person camera received mouse delta: x={} y={}", mouseCoordRel.x,
-+                            mouseCoordRel.y);
-+                sCameraInputLogCooldown = 30;
-+            } else {
-+                --sCameraInputLogCooldown;
-+            }
-+        }
-     }
- }
- 
-@@ -149,6 +1467,43 @@ void Mouse_RegisterHandleQuickspin() {
+@@ -149,6 +1432,43 @@ void Mouse_RegisterHandleQuickspin() {
      REGISTER_VB_SHOULD(VB_SHOULD_QUICKSPIN, { Mouse_HandleQuickspin(should, va_arg(args, s8*), va_arg(args, s8*)); });
  }
  
@@ -1872,10 +1833,10 @@ index 9cadf0a8..39ce6149 100644
  static RegisterShipInitFunc registerFirstPerson(Mouse_RegisterHandleFirstPerson, { CVAR_ENABLE_MOUSE_NAME });
  static RegisterShipInitFunc registerQuickspinCount(Mouse_RegisterUpdateQuickspinCount, { CVAR_ENABLE_MOUSE_NAME });
 diff --git a/soh/soh/Enhancements/controls/Mouse.h b/soh/soh/Enhancements/controls/Mouse.h
-index c2536018..c729a05c 100644
+index c2536018..1c602639 100644
 --- a/soh/soh/Enhancements/controls/Mouse.h
 +++ b/soh/soh/Enhancements/controls/Mouse.h
-@@ -11,6 +11,29 @@ struct Player;
+@@ -11,6 +11,28 @@ struct Player;
  extern "C" {
  #endif
  void Mouse_UpdateAll();
@@ -1886,7 +1847,6 @@ index c2536018..c729a05c 100644
 +bool Mouse_GetFileSelectBack();
 +float Mouse_GetFileSelectWheel();
 +int Mouse_GetTypedCharacter();
-+void Mouse_LogFileSelectOptionsHover(int option, float x, float y);
 +#define MOUSE_INPUT_DEVICE_KEYBOARD 0
 +#define MOUSE_INPUT_DEVICE_MOUSE 1
 +#define MOUSE_INPUT_DEVICE_GAMEPAD 2
@@ -1907,7 +1867,7 @@ index c2536018..c729a05c 100644
  void Mouse_HandleFirstPerson(struct Player* player);
 diff --git a/soh/soh/Enhancements/controls/MouseMod.h b/soh/soh/Enhancements/controls/MouseMod.h
 new file mode 100644
-index 00000000..a9953faf
+index 00000000..88d23657
 --- /dev/null
 +++ b/soh/soh/Enhancements/controls/MouseMod.h
 @@ -0,0 +1,77 @@
@@ -1923,7 +1883,7 @@ index 00000000..a9953faf
 +// Somente C++ (incluido por Mouse.cpp); sem estado por tela.
 +
 +#include <chrono>
-+// Requer (incluidos antes por Mouse.cpp): SPDLOG_INFO, CVarGetInteger, CVAR_SETTING.
++// Requer (incluidos antes por Mouse.cpp): SPDLOG_DEBUG, CVarGetInteger, CVAR_SETTING.
 +
 +namespace MouseMod {
 +
@@ -1974,7 +1934,7 @@ index 00000000..a9953faf
 +        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - sLast[idx]).count();
 +        if (elapsed < gap) {
 +            ++st.blockedDebounce;
-+            SPDLOG_INFO("[MouseMod] click debounced: button={} elapsedMs={} gapMs={} (total debounced={})",
++            SPDLOG_DEBUG("[MouseMod] click debounced: button={} elapsedMs={} gapMs={} (total debounced={})",
 +                        static_cast<int>(button), static_cast<long long>(elapsed), gap, st.blockedDebounce);
 +            return false;
 +        }
@@ -4037,7 +3997,7 @@ index fe8c33fa..370f1738 100644
  
      if (((this->buttonIndex != FS_BTN_CONFIRM_YES) && CHECK_BTN_ANY(input->press.button, BTN_A | BTN_START)) ||
 diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
-index 6d1e1d57..0975eb15 100644
+index 6d1e1d57..5798d88a 100644
 --- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
 +++ b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
 @@ -5,6 +5,7 @@
@@ -4273,7 +4233,7 @@ index 6d1e1d57..0975eb15 100644
  
                      if (this->charPage == 0) {
                          gSPVertex(POLY_OPA_DISP++, &this->keyboardVtx[(this->charIndex * 4)], 4, 0);
-@@ -991,12 +1130,60 @@ void FileChoose_StartOptionsNES(GameState* thisx) {
+@@ -991,12 +1130,59 @@ void FileChoose_StartOptionsNES(GameState* thisx) {
  }
  
  static u8 sSelectedSetting;
@@ -4328,13 +4288,12 @@ index 6d1e1d57..0975eb15 100644
 +    if (mouseHoverOption >= 0 && mouseHoverOption != sLastMouseOptionHover) {
 +        Audio_PlaySoundGeneral(NA_SE_SY_FSEL_CURSOR, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
 +                               &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
-+        Mouse_LogFileSelectOptionsHover(mouseHoverOption, mouseX, mouseY);
 +    }
 +    sLastMouseOptionHover = mouseHoverOption;
  
      if (CHECK_BTN_ALL(input->press.button, BTN_B)) {
          Audio_PlaySoundGeneral(NA_SE_SY_FSEL_DECIDE_L, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
-@@ -1004,6 +1191,7 @@ void FileChoose_UpdateOptionsMenuNES(GameState* thisx) {
+@@ -1004,6 +1190,7 @@ void FileChoose_UpdateOptionsMenuNES(GameState* thisx) {
          this->prevConfigMode = this->configMode;
          this->configMode = CM_OPTIONS_TO_MAIN;
          sLastOptionButtonIndex = -1;
@@ -4342,7 +4301,7 @@ index 6d1e1d57..0975eb15 100644
          // sramCtx->readBuff[0] = gSaveContext.audioSetting;
          // sramCtx->readBuff[1] = gSaveContext.zTargetSetting;
          // osSyncPrintf("ＳＡＶＥ");
-@@ -1195,7 +1383,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
+@@ -1195,7 +1382,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
  
      for (i = 0, vtx = 0; i < 4; i++, vtx += 4) {
          gDPPipeSync(POLY_OPA_DISP++);
@@ -4355,7 +4314,7 @@ index 6d1e1d57..0975eb15 100644
              if (sSelectedSetting == FS_SETTING_AUDIO) {
                  gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cursorPrimRed, cursorPrimGreen, cursorPrimBlue,
                                  this->titleAlpha[0]);
-@@ -1223,7 +1415,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
+@@ -1223,7 +1414,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
      for (; i < 6; i++, vtx += 4) {
          gDPPipeSync(POLY_OPA_DISP++);
  

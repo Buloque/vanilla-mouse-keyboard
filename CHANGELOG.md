@@ -2,6 +2,17 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.3.2 — 2026-11-28
+- **Corrigido:** em janela mais estreita que 4:3 os alvos do mouse ficavam deslocados (o jogo mantém 240 linhas na altura toda e
+  corta os lados). Verificado em 480x640 nos 6 botões do File Select.
+- **Corrigido, não testado:** sem foco, o ponteiro sobre outra janela não mexe mais nos menus; botões do mouse são soltos na perda
+  de foco (antes podiam ficar presos após Alt-Tab); tamanho da janela errado ao mudar de DPI/monitor (`gfx_dxgi.cpp`).
+- Logs por quadro ou por entrada removidos ou rebaixados para `debug`.
+- Limite de elementos clicáveis conferido: máximo de 67 por quadro (tela de nome), limite 96, com aviso no log. Sem mudança.
+- Lojas: Bazar de Kakariko 10/10; Happy Mask: o botão direito na prateleira encerra a conversa, igual ao B do controle.
+- File Select idêntico com e sem o pack de ícones.
+- Novo `docs/SCOPE.md` com o que o mod cobre e o que fica de fora.
+
 ## 0.3.1 — 2026-11-27/28
 - **Corrigido:** depois de equipar pelo menu de pausa, o jogo ficava em `MSGMODE_PAUSED` (sem caixa de texto) e o mod tratava isso como
   diálogo aberto: botões esquerdo/direito do mouse sem efeito em gameplay. O estado agora não conta como diálogo

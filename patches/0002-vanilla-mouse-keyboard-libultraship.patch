@@ -1,3 +1,56 @@
+diff --git a/include/fast/backends/gfx_dxgi.h b/include/fast/backends/gfx_dxgi.h
+index 2be987d..431aa1f 100644
+--- a/include/fast/backends/gfx_dxgi.h
++++ b/include/fast/backends/gfx_dxgi.h
+@@ -59,6 +59,7 @@ class GfxWindowBackendDXGI final : public GfxWindowBackend {
+     void OnKeyup(WPARAM wParam, LPARAM lParam);
+     void OnMouseButtonDown(int btn);
+     void OnMouseButtonUp(int btn);
++    void ReleaseMouseButtons(); // solta os botoes ainda pressionados (perda de foco)
+     void HandleRawInputBuffered();
+     void UpdateMousePrevPos();
+     void ApplyMouseCaptureClip();
+diff --git a/src/fast/backends/gfx_dxgi.cpp b/src/fast/backends/gfx_dxgi.cpp
+index 09c04da..419a4a0 100644
+--- a/src/fast/backends/gfx_dxgi.cpp
++++ b/src/fast/backends/gfx_dxgi.cpp
+@@ -229,6 +229,14 @@ void GfxWindowBackendDXGI::OnMouseButtonDown(int btn) {
+         mOnMouseButtonDown(btn);
+     }
+ }
++void GfxWindowBackendDXGI::ReleaseMouseButtons() {
++    for (int btn = 0; btn < 5; btn++) {
++        if (mMousePressed[btn]) {
++            OnMouseButtonUp(btn);
++        }
++    }
++}
++
+ void GfxWindowBackendDXGI::OnMouseButtonUp(int btn) {
+     mMousePressed[btn] = false;
+     if (mOnMouseButtonUp != nullptr) {
+@@ -407,10 +415,8 @@ static LRESULT CALLBACK gfx_dxgi_wnd_proc(HWND h_wnd, UINT message, WPARAM w_par
+             RECT* const prcNewWindow = (RECT*)l_param;
+             SetWindowPos(h_wnd, NULL, prcNewWindow->left, prcNewWindow->top, prcNewWindow->right - prcNewWindow->left,
+                          prcNewWindow->bottom - prcNewWindow->top, SWP_NOZORDER | SWP_NOACTIVATE);
+-            self->mPosX = prcNewWindow->left;
+-            self->mPosY = prcNewWindow->top;
+-            self->current_width = prcNewWindow->right - prcNewWindow->left;
+-            self->current_height = prcNewWindow->bottom - prcNewWindow->top;
++            // Posicao e tamanho da area cliente vem de WM_MOVE/WM_SIZE (disparados pelo SetWindowPos acima); o
++            // retangulo recebido aqui e o externo (com titulo e bordas).
+             break;
+         }
+         case WM_ENDSESSION:
+@@ -515,6 +521,8 @@ static LRESULT CALLBACK gfx_dxgi_wnd_proc(HWND h_wnd, UINT message, WPARAM w_par
+                 }
+             }
+             self->mInFocus = false;
++            // O "soltar" vai para outra janela quando o foco e perdido: solta os botoes para nao ficarem presos.
++            self->ReleaseMouseButtons();
+             break;
+         default:
+             return DefWindowProcW(h_wnd, message, w_param, l_param);
 diff --git a/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp b/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp
 index c431c34..3df2c84 100644
 --- a/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp
