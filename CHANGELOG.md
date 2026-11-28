@@ -3,6 +3,7 @@
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
 ## Apresentação — 2026-11-28
+- A pasta `src/` (cópias completas dos arquivos alterados) saiu do repositório e do histórico: ficam só os patches.
 - README em inglês (`README.md`) e português (`README.pt-BR.md`), com ícone do mod, instalação passo a passo, o que não
   foi testado, erros conhecidos e modelo de issue. Detalhes técnicos em `docs/DEVELOPMENT.md`. Sem mudança no
   executável.

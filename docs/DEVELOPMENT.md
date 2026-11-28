@@ -8,8 +8,8 @@
 | `patches/0002-vanilla-mouse-keyboard-libultraship.patch` | the `libultraship` submodule, commit `62e973a` |
 | `patches/BASE.json` | base commits and number of changed files |
 
-`src/` is a readable mirror of the changed files. **The patches are the source of truth** for installing; the mirror does
-not replace the game source.
+The repository holds **only the patches**, not copies of the game source. To read the changed files in full, apply the
+patches to a checkout of the base commit.
 
 `scripts/apply-patches.ps1` checks the base commit, refuses a folder with local changes and uses
 `git apply --ignore-whitespace` (the checkout may use CRLF line endings).
