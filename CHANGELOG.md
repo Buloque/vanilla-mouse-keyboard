@@ -2,6 +2,15 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.3.3 — 2026-11-28
+- **Corrigido:** inclinar o escudo e fazer o giro movendo o mouse. Os dois liam a posição absoluta do cursor, presa no centro
+  durante a captura (defeito herdado do Ship base); agora acumulam o movimento relativo. Verificado pela ponte dev: o escudo segue
+  o mouse nos dois eixos, volta ao centro e zera ao ser erguido de novo; círculo (nos dois sentidos) + ataque dá o giro, e sem o
+  círculo dá o golpe comum. **Não verificado com mouse físico capturado.**
+- Ponte dev: mouse de gameplay sem capturar o cursor real e círculo automático; o estado do jogador passa a informar escudo e golpe.
+- Menu de pausa (4:3, ultrawide, 21:9 forçado, *pixel perfect*) 5/5; itens da pausa 4/4 e loja Kokiri 10/10 (ultrawide, 21:9
+  forçado, *pixel perfect*).
+
 ## 0.3.2 — 2026-11-28
 - **Corrigido:** com *Advanced Resolution* (proporção forçada, *pixel perfect*) os alvos do mouse ficavam deslocados; o cálculo agora
   usa o retângulo onde a imagem do jogo foi desenhada. File Select 6/6 em 640x480, 1280x720, 1680x720 (ultrawide), 480x640,

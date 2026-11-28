@@ -462,10 +462,10 @@ index 016be3ed..58461d22 100644
 \ No newline at end of file
 +static RegisterShipInitFunc initFunc(RegisterBossRush);
 diff --git a/soh/soh/Enhancements/controls/Mouse.cpp b/soh/soh/Enhancements/controls/Mouse.cpp
-index 9cadf0a8..74af9584 100644
+index 9cadf0a8..25f3397a 100644
 --- a/soh/soh/Enhancements/controls/Mouse.cpp
 +++ b/soh/soh/Enhancements/controls/Mouse.cpp
-@@ -2,37 +2,1336 @@
+@@ -2,37 +2,1387 @@
  #include "soh/OTRGlobals.h"
  #include "z64player.h"
  #include "global.h"
@@ -498,6 +498,10 @@ index 9cadf0a8..74af9584 100644
  
  static Ship::Coords mouseCoord = {};
  static Ship::Coords mouseCoordRel = {};
++// Posicao virtual do ponteiro durante a captura: o cursor real fica preso no centro da janela, entao escudo e giro
++// somam os deslocamentos. Shield: offset limitado a meia janela (zerado ao erguer o escudo). Spin: sem limite.
++static s32 sShieldOffsetX = 0, sShieldOffsetY = 0;
++static s32 sSpinPosX = 0, sSpinPosY = 0;
 +static Ship::Coords sMouseRawDelta = {}; // delta bruto da leitura atual (sem acumular entre as 2 leituras do tick)
 +static bool sFileSelectMouseWasDown = false;
 +static bool sFileSelectRightWasDown = false;
@@ -517,7 +521,7 @@ index 9cadf0a8..74af9584 100644
 +};
 +
 +enum MouseTestCommand : LONG { MOUSE_TEST_NONE, MOUSE_TEST_MOVE, MOUSE_TEST_LEFT_CLICK, MOUSE_TEST_RIGHT_CLICK,
-+                               MOUSE_TEST_KEY, MOUSE_TEST_TEXT, MOUSE_TEST_WHEEL, MOUSE_TEST_PAD, MOUSE_TEST_WARP, MOUSE_TEST_NEAR_NPC, MOUSE_TEST_RUPEES, MOUSE_TEST_EVENT_FLAG, MOUSE_TEST_SHIP_MENU, MOUSE_TEST_ITEM_GET_INF, MOUSE_TEST_INF_TABLE, MOUSE_TEST_SET_AGE, MOUSE_TEST_FULLSCREEN, MOUSE_TEST_KILL_BOSSES, MOUSE_TEST_STICK, MOUSE_TEST_GOD, MOUSE_TEST_BOSS_DEFEAT, MOUSE_TEST_BLUE_WARP, MOUSE_TEST_KILL_DODONGO, MOUSE_TEST_LEFT_HOLD, MOUSE_TEST_HEALTH };
++                               MOUSE_TEST_KEY, MOUSE_TEST_TEXT, MOUSE_TEST_WHEEL, MOUSE_TEST_PAD, MOUSE_TEST_WARP, MOUSE_TEST_NEAR_NPC, MOUSE_TEST_RUPEES, MOUSE_TEST_EVENT_FLAG, MOUSE_TEST_SHIP_MENU, MOUSE_TEST_ITEM_GET_INF, MOUSE_TEST_INF_TABLE, MOUSE_TEST_SET_AGE, MOUSE_TEST_FULLSCREEN, MOUSE_TEST_KILL_BOSSES, MOUSE_TEST_STICK, MOUSE_TEST_GOD, MOUSE_TEST_BOSS_DEFEAT, MOUSE_TEST_BLUE_WARP, MOUSE_TEST_KILL_DODONGO, MOUSE_TEST_LEFT_HOLD, MOUSE_TEST_HEALTH, MOUSE_TEST_GAMEPLAY, MOUSE_TEST_CIRCLE };
 +extern "C" PlayState* gPlayState;
 +#ifdef SOH_DEV_BRIDGE
 +void BossRush_HandleCompleteBoss(PlayState* play);
@@ -541,6 +545,10 @@ index 9cadf0a8..74af9584 100644
 +static float sMouseTestDeltaX = 0.0f;
 +static float sMouseTestDeltaY = 0.0f;
 +static bool sMouseTestPointerMovedThisFrame = false;
++// So dev: testa o mouse de gameplay sem capturar o cursor real (bits: 1 = R, 2 = B, 4 = so ativar) e gera um circulo.
++static int sMouseTestGameplay = 0;
++static int sMouseTestCircleTicks = 0;
++static float sMouseTestCircleStep = 0.0f, sMouseTestCircleRadius = 0.0f, sMouseTestCircleAngle = 0.0f;
 +static float sMouseTestWheel = 0.0f;
 +static bool sMouseTestWheelConsumed = false;
 +static char sMouseTestText[64] = {};
@@ -710,6 +718,19 @@ index 9cadf0a8..74af9584 100644
 +                    // dev: define a vida (em quartos de coracao); 0 faz o Link morrer (testa a tela de Game Over)
 +                    if (gPlayState != nullptr) { gSaveContext.health = static_cast<s16>(value); }
 +                    break;
++                case MOUSE_TEST_GAMEPLAY:
++                    // So build de desenvolvimento: value 0 desliga; x,y = movimento relativo desta leitura
++                    sMouseTestGameplay = static_cast<int>(value);
++                    sMouseTestDeltaX = x;
++                    sMouseTestDeltaY = y;
++                    break;
++                case MOUSE_TEST_CIRCLE:
++                    // x = graus por tick, y = raio (pixels) de cada passo, value = quantidade de ticks
++                    sMouseTestCircleStep = x;
++                    sMouseTestCircleRadius = y;
++                    sMouseTestCircleAngle = 0.0f;
++                    sMouseTestCircleTicks = static_cast<int>(value);
++                    break;
 +                case MOUSE_TEST_GOD:
 +                    sMouseTestGod = value != 0;
 +                    break;
@@ -765,6 +786,17 @@ index 9cadf0a8..74af9584 100644
 +                        command, x, y, value, command == MOUSE_TEST_TEXT ? sMouseTestTextLength : 0);
 +        }
 +    }
++    if (sMouseTestCircleTicks > 0 && gPlayState != nullptr) {
++        static u32 sCircleFrame = 0;
++        if (gPlayState->state.frames != sCircleFrame) {
++            sCircleFrame = gPlayState->state.frames;
++            const float radians = sMouseTestCircleAngle * 3.14159265f / 180.0f;
++            sMouseTestDeltaX = cosf(radians) * sMouseTestCircleRadius;
++            sMouseTestDeltaY = sinf(radians) * sMouseTestCircleRadius;
++            sMouseTestCircleAngle += sMouseTestCircleStep;
++            sMouseTestCircleTicks--;
++        }
++    }
 +#endif // SOH_DEV_BRIDGE
 +}
 +#endif
@@ -774,7 +806,7 @@ index 9cadf0a8..74af9584 100644
 +#define CVAR_ENABLE_MOUSE_DEFAULT 1
  #define CVAR_ENABLE_MOUSE_VALUE CVarGetInteger(CVAR_ENABLE_MOUSE_NAME, CVAR_ENABLE_MOUSE_DEFAULT)
 +#ifdef _WIN32
-+#define MOUSE_ENABLED (CVAR_ENABLE_MOUSE_VALUE && (GetWindow()->IsMouseCaptured() || sMouseTestPointerMovedThisFrame))
++#define MOUSE_ENABLED (CVAR_ENABLE_MOUSE_VALUE && (GetWindow()->IsMouseCaptured() || sMouseTestPointerMovedThisFrame || sMouseTestGameplay != 0))
 +#else
  #define MOUSE_ENABLED (CVAR_ENABLE_MOUSE_VALUE && GetWindow()->IsMouseCaptured())
 +#endif
@@ -1536,11 +1568,23 @@ index 9cadf0a8..74af9584 100644
 +#ifdef SOH_DEV_BRIDGE
 +    DevBridge_Update(); // answers queued inspection requests on the game thread
 +#endif
-+    if (sMouseTestPointerActive) {
++    if (sMouseTestPointerActive || sMouseTestGameplay != 0) {
 +        mouseCoordRel.x = static_cast<int32_t>(sMouseTestDeltaX);
 +        mouseCoordRel.y = static_cast<int32_t>(sMouseTestDeltaY);
 +    }
 +#endif
++    {
++        Ship::Coords delta = sMouseRawDelta;
++#ifdef _WIN32
++        if (sMouseTestPointerActive || sMouseTestGameplay != 0) delta = mouseCoordRel; // entrada de teste substitui o movimento real
++#endif
++        const s32 halfWidth = static_cast<s32>(GetWindow()->GetWidth() / 2);
++        const s32 halfHeight = static_cast<s32>(GetWindow()->GetHeight() / 2);
++        sShieldOffsetX = CLAMP(sShieldOffsetX + delta.x, -halfWidth, halfWidth);
++        sShieldOffsetY = CLAMP(sShieldOffsetY + delta.y, -halfHeight, halfHeight);
++        sSpinPosX += delta.x;
++        sSpinPosY += delta.y;
++    }
 +    Mouse_UpdateLastInputDevice();
 +    Mouse_UpdateGameplayGestures();
 +}
@@ -1739,6 +1783,13 @@ index 9cadf0a8..74af9584 100644
 +        input->rel.stick_x = sMouseTestStickX; input->rel.stick_y = sMouseTestStickY;
 +        sMouseTestStickFrames--;
 +    }
++    {
++        static u16 sTestHeldPrev = 0;
++        const u16 held = static_cast<u16>(((sMouseTestGameplay & 1) ? BTN_R : 0) | ((sMouseTestGameplay & 2) ? BTN_B : 0));
++        input->cur.button |= held;
++        input->press.button |= held & ~sTestHeldPrev;
++        sTestHeldPrev = held;
++    }
 +    if (sMouseTestPadPress != 0) {
 +        input->press.button |= sMouseTestPadPress;
 +        input->cur.button |= sMouseTestPadPress;
@@ -1804,7 +1855,40 @@ index 9cadf0a8..74af9584 100644
  void Mouse_HandleThirdPerson(f32* newCamX, f32* newCamY) {
      if (MOUSE_ENABLED) {
          *newCamX -= mouseCoordRel.x * 40.0f;
-@@ -149,6 +1448,43 @@ void Mouse_RegisterHandleQuickspin() {
+@@ -59,7 +1409,8 @@ void Mouse_HandleFirstPerson(Player* player) {
+ void Mouse_RecenterCursor() {
+     u32 width = GetWindow()->GetWidth();
+     u32 height = GetWindow()->GetHeight();
+-    if (MOUSE_ENABLED) {
++    sShieldOffsetX = sShieldOffsetY = 0;
++    if (MOUSE_ENABLED && GetWindow()->IsMouseCaptured()) {
+         GetWindow()->SetMousePos({ static_cast<s32>(width / 2), static_cast<s32>(height / 2) });
+     }
+ }
+@@ -70,9 +1421,8 @@ void Mouse_HandleShield(f32* sp50, f32* sp54) {
+         s32 height = GetWindow()->GetHeight();
+         f32 xBound = 7200 / (width / 2.0f);
+         f32 yBound = 6000 / (height / 2.0f);
+-        *sp50 +=
+-            (mouseCoord.x - (width / 2)) * xBound * (CVarGetInteger(CVAR_ENHANCEMENT("MirroredWorld"), 0) ? 1 : -1);
+-        *sp54 += (mouseCoord.y - (height / 2)) * yBound;
++        *sp50 += sShieldOffsetX * xBound * (CVarGetInteger(CVAR_ENHANCEMENT("MirroredWorld"), 0) ? 1 : -1);
++        *sp54 += sShieldOffsetY * yBound;
+         *sp50 = CLAMP(*sp50, -7200, 7200);
+         *sp54 = CLAMP(*sp54, -6000, 6000);
+     }
+@@ -86,8 +1436,8 @@ static u8 quickspinCount = 0;
+ void Mouse_UpdateQuickspinCount() {
+     if (MOUSE_ENABLED) {
+         quickspinCount = (quickspinCount + 1) % 5;
+-        mouseQuickspinX[quickspinCount] = mouseCoord.x;
+-        mouseQuickspinY[quickspinCount] = mouseCoord.y;
++        mouseQuickspinX[quickspinCount] = sSpinPosX;
++        mouseQuickspinY[quickspinCount] = sSpinPosY;
+     } else {
+         quickspinCount = 0;
+     }
+@@ -149,6 +1499,43 @@ void Mouse_RegisterHandleQuickspin() {
      REGISTER_VB_SHOULD(VB_SHOULD_QUICKSPIN, { Mouse_HandleQuickspin(should, va_arg(args, s8*), va_arg(args, s8*)); });
  }
  
@@ -2125,10 +2209,10 @@ index fb5d0cb3..6e2a701d 100644
          titleContext->addAlpha = std::max<int16_t>((255 - titleContext->coverAlpha) / 5, 1);
 diff --git a/soh/soh/Enhancements/dev-bridge/DevBridge.cpp b/soh/soh/Enhancements/dev-bridge/DevBridge.cpp
 new file mode 100644
-index 00000000..61aa7a73
+index 00000000..1644f021
 --- /dev/null
 +++ b/soh/soh/Enhancements/dev-bridge/DevBridge.cpp
-@@ -0,0 +1,927 @@
+@@ -0,0 +1,932 @@
 +// DEV-ONLY inspection bridge. The whole translation unit is empty unless SOH_DEV_BRIDGE is defined.
 +#ifdef SOH_DEV_BRIDGE
 +#include "DevBridge.h"
@@ -2274,7 +2358,12 @@ index 00000000..61aa7a73
 +                        { "shapeRot", V3s(player->actor.shape.rot) },
 +                        { "speedXZ", player->actor.speedXZ },
 +                        { "floorHeight", player->actor.floorHeight },
-+                        { "room", player->actor.room } };
++                        { "room", player->actor.room },
++                        { "upperLimbRot", V3s(player->upperLimbRot) },
++                        { "focusRot", V3s(player->actor.focus.rot) },
++                        { "stateFlags1", player->stateFlags1 },
++                        { "meleeWeaponState", player->meleeWeaponState },
++                        { "meleeWeaponAnimation", player->meleeWeaponAnimation } };
 +    } else {
 +        r["player"] = nullptr;
 +    }

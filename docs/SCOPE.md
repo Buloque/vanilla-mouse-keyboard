@@ -22,7 +22,6 @@ Decidido em 2026-11-28. Estado de cada teste: [`STAGE3_TEST_MATRIX.md`](STAGE3_T
 
 Um pedido para alguma tela desta segunda lista é uma funcionalidade nova, não um defeito.
 
-## Limitações conhecidas de janela
+## Verificação pendente
 
-- Em gameplay, o movimento do escudo e o giro por movimento do mouse usam a posição absoluta do cursor, que fica presa no
-  centro durante a captura (leitura do código, não reproduzido).
+- Escudo e giro pelo movimento do mouse (corrigidos na 0.3.3): testados só pela ponte dev, falta o mouse físico.

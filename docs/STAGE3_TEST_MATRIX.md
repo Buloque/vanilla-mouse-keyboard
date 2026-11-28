@@ -150,3 +150,12 @@ A mesma morte forçada num save NORMAL (sem Boss Rush, entrada 0x40B) trava igua
 
 ### Verificação final do build de teste (lojas, mouse, S6 1000x750)
 Kokiri, Bazar do Mercado e Poção do Mercado 10/10; Goron 10/10; Zora 10/10; Bombchu 9/10 (hover n/a, uma descrição por prateleira); Bazar de Kakariko 10/10 em execução isolada (7/10 e 8/10 em duas execuções com outras janelas do jogo sendo abertas/fechadas: `HELPER_TIMEOUT` e diálogo fechado do harness, não reproduziu isolado); Happy Mask 8/10 (hover n/a; "botão direito volta ao lojista" falha após o diálogo longo — passou no teste dedicado anterior `mask2.mjs`). File Select 19/19. F físico inicia conversa (Kokiri). Entre as execuções simultâneas o harness dá `HELPER_TIMEOUT`: rodar uma de cada vez.
+
+### Escudo, giro e proporções (2026-11-28)
+| Teste | Entrada | Resultado |
+|---|---|---|
+| Escudo segue o mouse (esquerda/direita, cima/baixo), volta ao centro, zera ao reerguer | ponte dev | OK |
+| Círculo horário e anti-horário + ataque = giro (animação 24); sem círculo = golpe comum | ponte dev | OK |
+| Pausa, incluindo Return: 4:3, ultrawide, 21:9 forçado, *pixel perfect* | ponte dev | 5/5 em cada |
+| Itens da pausa e loja Kokiri: ultrawide, 21:9 forçado, *pixel perfect* | ponte dev | 4/4 e 10/10 |
+| Escudo e giro com mouse físico capturado | físico | pendente |
