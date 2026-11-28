@@ -1,6 +1,7 @@
 """Gera os packs OPCIONAIS de icones do mouse em alta resolucao (8x):
   pack/VanillaMouseHD.o2r       faixa do File Select em ingles
-  pack/VanillaMouseHD-PtBr.o2r  igual, com "Decidir / Cancelar" (para quem usa traducao em portugues)
+  pack/VanillaMouseHD-PtBr.o2r  igual, com "Decidir / Cancelar" e, no titulo, "Clique para iniciar"
+                                (para quem usa traducao em portugues)
 Use so um dos dois, na pasta mods do jogo. Sem eles ficam os icones embutidos no soh.o2r.
 Tudo e desenhado aqui (formas e texto); nenhum recurso do jogo e copiado.
 Uso: python make-mouse-hd-pack.py   (requer Pillow; fontes Arial Bold e Yu Gothic do Windows)"""
@@ -179,6 +180,9 @@ def main():
         entries = dict(common)
         for lang, img in dict(strips, ENG=strip(*english)).items():
             entries[f'alt/textures/title_static/gFileSelControlsMouse{lang}Tex'] = (img, TYPE_IA8, 224, 16)
+        if name.endswith('-PtBr'):
+            # marcador lido pelo jogo: troca "CLICK TO START" por "CLIQUE PARA INICIAR" na tela de titulo
+            entries['alt/textures/vanilla_mouse/gTitlePtBrMarker'] = (Image.new('RGBA', (8, 8)), TYPE_IA8, 8, 8)
         out = os.path.join(REPO, 'pack', name + '.o2r')
         with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
             z.writestr('manifest.json', json.dumps({'name': name, 'description': 'Icones do mouse em alta resolucao'}))
@@ -193,6 +197,8 @@ def main():
             x = 0
             for path, (img, *_) in entries.items():
                 if img.width < 400:
+                    if 'marker' in path.lower():
+                        continue
                     sheet.alpha_composite(img, (x, 0))
                     x += img.width + 40
                     continue

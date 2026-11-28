@@ -2,6 +2,10 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.4.1 — 2026-11-28
+- Com o pack opcional `VanillaMouseHD-PtBr.o2r`, o título mostra **CLIQUE PARA INICIAR**. Sem ele continua `CLICK TO
+  START`; com controle, o `PRESS START` original.
+
 ## 0.4.0 — 2026-11-28
 - **Ocarina no teclado e mouse:** o padrão passa a ser *Customize Ocarina Controls* **desligado**: W/A/S/D = C cima/esquerda/
   baixo/direita, **Q** ou botão **esquerdo** = A, botão **direito** para de tocar. Corrigido: com o analógico no WASD, W e S

@@ -82,7 +82,8 @@ exemplo/ponto de partida para tradutores sobrescreverem os ícones (caminho `alt
 ### Ícones em HD (opcional)
 
 Copie **um** destes para a pasta `mods` do jogo: `pack/VanillaMouseHD.o2r` (faixa "Decide / Cancel") ou
-`pack/VanillaMouseHD-PtBr.o2r` (faixa "Decidir / Cancelar"). Para desativar, tire o arquivo ou desligue no Mod Menu.
+`pack/VanillaMouseHD-PtBr.o2r` (faixa "Decidir / Cancelar" e, no título, "CLIQUE PARA INICIAR" no lugar de "CLICK TO
+START"). Os packs exigem *Alt Assets* ligado. Para desativar, tire o arquivo ou desligue no Mod Menu.
 São gerados por `scripts/make-mouse-hd-pack.py`.
 
 ## Limitações conhecidas
