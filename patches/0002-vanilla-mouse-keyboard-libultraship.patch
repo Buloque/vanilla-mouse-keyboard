@@ -1,3 +1,31 @@
+diff --git a/include/fast/Fast3dGui.h b/include/fast/Fast3dGui.h
+index 80d0231..dae6b04 100644
+--- a/include/fast/Fast3dGui.h
++++ b/include/fast/Fast3dGui.h
+@@ -140,6 +140,15 @@ class Fast3dGui : public Ship::Gui {
+ 
+     void RefreshImGuiGamepads() override;
+ 
++    /** Where the game image was drawn in the last frame (window client pixels) and the render size behind it. */
++    struct GameImageRect {
++        float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
++        float renderWidth = 0.0f, renderHeight = 0.0f;
++    };
++    GameImageRect GetGameImageRect() const {
++        return mGameImageRect;
++    }
++
+   protected:
+     void ImGuiWMInit() override;
+     void ImGuiWMShutdown() override;
+@@ -159,6 +168,7 @@ class Fast3dGui : public Ship::Gui {
+      */
+     ImTextureID GetTextureById(int32_t id);
+ 
++    GameImageRect mGameImageRect{};
+     std::weak_ptr<Interpreter> mInterpreter; ///< Weak reference to the Fast3D scripting interpreter.
+     GuiWindowInitData mImpl;                 ///< Backend-specific window/context handles passed to Init().
+ 
 diff --git a/include/fast/backends/gfx_dxgi.h b/include/fast/backends/gfx_dxgi.h
 index 2be987d..431aa1f 100644
 --- a/include/fast/backends/gfx_dxgi.h
@@ -10,6 +38,25 @@ index 2be987d..431aa1f 100644
      void HandleRawInputBuffered();
      void UpdateMousePrevPos();
      void ApplyMouseCaptureClip();
+diff --git a/src/fast/Fast3dGui.cpp b/src/fast/Fast3dGui.cpp
+index 237a502..e734ccf 100644
+--- a/src/fast/Fast3dGui.cpp
++++ b/src/fast/Fast3dGui.cpp
+@@ -417,6 +417,14 @@ void Fast3dGui::DrawGame() {
+     uintptr_t fb = Ship::Context::GetRawInstance()->GetWindow()->GetGfxFrameBuffer();
+     if (fb) {
+         ImGui::SetCursorPos(pos);
++        const ImVec2 screenPos = ImGui::GetCursorScreenPos();
++        const ImVec2 viewportPos = ImGui::GetMainViewport()->Pos;
++        mGameImageRect = { screenPos.x - viewportPos.x,
++                           screenPos.y - viewportPos.y,
++                           size.x,
++                           size.y,
++                           static_cast<float>(interpreter->mCurDimensions.width),
++                           static_cast<float>(interpreter->mCurDimensions.height) };
+         ImGui::Image(reinterpret_cast<ImTextureID>(fb), size);
+     }
+ 
 diff --git a/src/fast/backends/gfx_dxgi.cpp b/src/fast/backends/gfx_dxgi.cpp
 index 09c04da..419a4a0 100644
 --- a/src/fast/backends/gfx_dxgi.cpp

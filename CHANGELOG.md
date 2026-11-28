@@ -3,6 +3,9 @@
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
 ## 0.3.2 — 2026-11-28
+- **Corrigido:** com *Advanced Resolution* (proporção forçada, *pixel perfect*) os alvos do mouse ficavam deslocados; o cálculo agora
+  usa o retângulo onde a imagem do jogo foi desenhada. File Select 6/6 em 640x480, 1280x720, 1680x720 (ultrawide), 480x640,
+  16:9, 21:9 e 1:1 forçados e *pixel perfect*.
 - **Corrigido:** em janela mais estreita que 4:3 os alvos do mouse ficavam deslocados (o jogo mantém 240 linhas na altura toda e
   corta os lados). Verificado em 480x640 nos 6 botões do File Select.
 - **Corrigido, não testado:** sem foco, o ponteiro sobre outra janela não mexe mais nos menus; botões do mouse são soltos na perda

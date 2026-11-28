@@ -462,10 +462,10 @@ index 016be3ed..58461d22 100644
 \ No newline at end of file
 +static RegisterShipInitFunc initFunc(RegisterBossRush);
 diff --git a/soh/soh/Enhancements/controls/Mouse.cpp b/soh/soh/Enhancements/controls/Mouse.cpp
-index 9cadf0a8..74d15ebc 100644
+index 9cadf0a8..74af9584 100644
 --- a/soh/soh/Enhancements/controls/Mouse.cpp
 +++ b/soh/soh/Enhancements/controls/Mouse.cpp
-@@ -2,37 +2,1320 @@
+@@ -2,37 +2,1336 @@
  #include "soh/OTRGlobals.h"
  #include "z64player.h"
  #include "global.h"
@@ -480,6 +480,7 @@ index 9cadf0a8..74d15ebc 100644
 +#include <ship/controller/controldevice/controller/mapping/mouse/WheelHandler.h>
  #include <ship/window/Window.h>
 +#include <ship/window/gui/Gui.h>
++#include <fast/Fast3dGui.h>
 +#include <spdlog/spdlog.h>
 +#include <cstring>
 +#ifdef _WIN32
@@ -1570,10 +1571,25 @@ index 9cadf0a8..74d15ebc 100644
 +    if (width > 0.0f && height > 0.0f) {
 +        // Menus use a centered 4:3, 320x240 space. The renderer keeps the 240 logical lines over the full height at
 +        // any aspect: wide windows get extra room at the sides, narrow ones crop the sides (offsetX < 0).
-+        const float viewportHeight = height;
-+        const float viewportWidth = height * 4.0f / 3.0f;
-+        const float offsetX = (width - viewportWidth) * 0.5f;
-+        const float offsetY = 0.0f;
++        // With Advanced Resolution (forced aspect, pixel perfect) or N64 mode the image does not fill the window:
++        // use the rectangle it was actually drawn into, scaled by the render size behind it.
++        float imageX = 0.0f, imageY = 0.0f, imageWidth = width, imageHeight = height;
++        float renderWidth = width, renderHeight = height;
++        if (auto gui = std::dynamic_pointer_cast<Fast::Fast3dGui>(window->GetGui())) {
++            const auto image = gui->GetGameImageRect();
++            if (image.width > 0.0f && image.height > 0.0f && image.renderWidth > 0.0f && image.renderHeight > 0.0f) {
++                imageX = image.x;
++                imageY = image.y;
++                imageWidth = image.width;
++                imageHeight = image.height;
++                renderWidth = image.renderWidth;
++                renderHeight = image.renderHeight;
++            }
++        }
++        const float viewportHeight = imageHeight;
++        const float viewportWidth = imageWidth * (renderHeight * 4.0f / 3.0f) / renderWidth;
++        const float offsetX = imageX + (imageWidth - viewportWidth) * 0.5f;
++        const float offsetY = imageY;
 +        *x = ((mouseX - offsetX) / viewportWidth - 0.5f) * 320.0f;
 +        *y = (0.5f - (mouseY - offsetY) / viewportHeight) * 240.0f;
 +    } else {
@@ -1788,7 +1804,7 @@ index 9cadf0a8..74d15ebc 100644
  void Mouse_HandleThirdPerson(f32* newCamX, f32* newCamY) {
      if (MOUSE_ENABLED) {
          *newCamX -= mouseCoordRel.x * 40.0f;
-@@ -149,6 +1432,43 @@ void Mouse_RegisterHandleQuickspin() {
+@@ -149,6 +1448,43 @@ void Mouse_RegisterHandleQuickspin() {
      REGISTER_VB_SHOULD(VB_SHOULD_QUICKSPIN, { Mouse_HandleQuickspin(should, va_arg(args, s8*), va_arg(args, s8*)); });
  }
  

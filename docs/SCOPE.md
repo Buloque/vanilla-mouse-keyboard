@@ -24,7 +24,5 @@ Um pedido para alguma tela desta segunda lista é uma funcionalidade nova, não 
 
 ## Limitações conhecidas de janela
 
-- Com *Advanced Resolution* (proporção forçada ou *pixel perfect*) os alvos do mouse ficam deslocados: o cálculo usa a janela
-  inteira, não o retângulo da imagem do jogo. Não corrigido.
 - Em gameplay, o movimento do escudo e o giro por movimento do mouse usam a posição absoluta do cursor, que fica presa no
   centro durante a captura (leitura do código, não reproduzido).
