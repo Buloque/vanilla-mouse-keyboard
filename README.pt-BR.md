@@ -181,11 +181,10 @@ você ainda usava os padrões antigos).
 - **Linux, macOS** e qualquer plataforma além do Windows 11.
 - **Boss Rush completo** com lutas reais até os créditos (só o fluxo foi exercitado).
 - **O código oficial do Ship of Harkinian:** os patches são só para o fork e o commit acima.
-- **Jogar o build Release:** um build do zero por estes passos abriu e mostrou o título (também com o pack em
-  português), mas os testes de jogo usaram o build Debug.
-- **Estas instruções num PC novo:** foram seguidas do download à tela de título numa pasta vazia, num PC que já tinha
-  Visual Studio Build Tools 2022, Git, Python e CMake. A criação do `oot.o2r` a partir da ROM na primeira abertura foi
-  pulada (usou um arquivo pronto).
+- **Estas instruções num PC novo:** foram seguidas do download até o jogo numa pasta vazia, num PC que já tinha
+  Visual Studio Build Tools 2022, Git, Python e CMake. O build Release gerado foi jogado brevemente e funcionou (a
+  maior parte dos testes usou o build Debug). A criação do `oot.o2r` a partir da ROM na primeira abertura foi pulada
+  (usou um arquivo pronto).
 - As funções de **co-op online** do fork, o **Randomizer** e o **Master Quest** junto com o mouse.
 - Minijogos como a pesca não têm tratamento especial de mouse: usam os controles normais.
 

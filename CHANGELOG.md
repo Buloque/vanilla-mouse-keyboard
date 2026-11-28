@@ -2,6 +2,10 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## Build Release jogado — 2026-11-28
+- O autor jogou brevemente o build Release da instalação do zero e funcionou. READMEs atualizados; a criação do
+  `oot.o2r` a partir da ROM continua sem teste. Sem mudança no executável.
+
 ## Instalação do zero — 2026-11-28
 - Guia seguido do download à tela de título numa pasta vazia (Release, ~10 GB, ~37 min de compilação, 44 arquivos
   alterados idênticos aos de desenvolvimento). READMEs atualizados: espaço, tempo, painel *Zelda Online* do fork e o que
