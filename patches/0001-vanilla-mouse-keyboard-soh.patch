@@ -3781,7 +3781,7 @@ index 46c6fb92..2059e333 100644
          SREG(1) = 0;
          ZeldaArena_Display();
 diff --git a/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c b/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
-index 6290d65b..238d94a9 100644
+index 6290d65b..e5b92ec0 100644
 --- a/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
 +++ b/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
 @@ -5,6 +5,7 @@
@@ -3826,9 +3826,84 @@ index 6290d65b..238d94a9 100644
                      CHECK_BTN_ALL(play->state.input[0].press.button, BTN_A) ||
                      CHECK_BTN_ALL(play->state.input[0].press.button, BTN_B)) {
  
-@@ -446,12 +458,21 @@ bool EnMag_ShouldDrawNoController(Font* font, Gfx** gfxP, bool isActualText) {
+@@ -394,7 +406,8 @@ void EnMag_DrawImageRGBA32(Gfx** gfxp, s16 centerX, s16 centerY, const char* sou
+     *gfxp = gfx;
  }
  
+-void EnMag_DrawCharTexture(Gfx** gfxP, u8* texture, s32 rectLeft, s32 rectTop) {
++// rectLeft4 em quartos de pixel (formato do retangulo), para espacamento proporcional sem tremer
++static void EnMag_DrawCharTextureSubpixel(Gfx** gfxP, u8* texture, s32 rectLeft4, s32 rectTop) {
+     Gfx* gfx = *gfxP;
+ 
+     YREG(0) = 1024.0f / (YREG(1) / 100.0f);
+@@ -403,12 +416,16 @@ void EnMag_DrawCharTexture(Gfx** gfxP, u8* texture, s32 rectLeft, s32 rectTop) {
+     gDPLoadTextureBlock_4b(gfx++, texture, G_IM_FMT_I, 16, 16, 0, G_TX_NOMIRROR | G_TX_CLAMP,
+                            G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+ 
+-    gSPTextureRectangle(gfx++, rectLeft << 2, rectTop << 2, (rectLeft + YREG(2)) << 2, (rectTop + YREG(2)) << 2,
++    gSPTextureRectangle(gfx++, rectLeft4, rectTop << 2, rectLeft4 + (YREG(2) << 2), (rectTop + YREG(2)) << 2,
+                         G_TX_RENDERTILE, 0, 0, YREG(0), YREG(0));
+ 
+     *gfxP = gfx;
+ }
+ 
++void EnMag_DrawCharTexture(Gfx** gfxP, u8* texture, s32 rectLeft, s32 rectTop) {
++    EnMag_DrawCharTextureSubpixel(gfxP, texture, rectLeft << 2, rectTop);
++}
++
+ // #region SOH - Translate Title Screen
+ bool EnMag_ShouldDrawNoController(Font* font, Gfx** gfxP, bool isActualText) {
+     if (!CVarGetInteger(CVAR_SETTING("TitleScreenTranslation"), 0) || !ResourceMgr_IsPalLoaded()) {
+@@ -445,13 +462,68 @@ bool EnMag_ShouldDrawNoController(Font* font, Gfx** gfxP, bool isActualText) {
+     return false;
+ }
+ 
++// #region SOH [Mouse] Espacamento pela largura real das letras
++// Na fonte NTSC do titulo cada letra fica no meio de uma celula de 16 px, com larguras bem diferentes (I = 2, Q = 13),
++// entao o passo fixo deixa buracos em volta do I, bem visiveis com fonte HD. Valores: inicio e largura do desenho,
++// medidos nas texturas; so as letras de "CLICK TO START" e "CLIQUE PARA INICIAR".
++static void EnMag_GetTitleGlyphInk(char c, f32* left, f32* width) {
++    static const char letters[] = "ACEIKLNOPQRSTU";
++    static const u8 ink[][2] = {
++        { 2, 12 }, { 2, 11 }, { 4, 9 }, { 7, 2 },  { 4, 9 }, { 4, 9 },  { 3, 10 },
++        { 2, 12 }, { 4, 9 },  { 2, 13 }, { 4, 10 }, { 4, 9 }, { 3, 10 }, { 3, 10 },
++    };
++    const char* found = strchr(letters, c);
++
++    *left = (found != NULL) ? ink[found - letters][0] : 2;
++    *width = (found != NULL) ? ink[found - letters][1] : 12;
++}
++
++static void EnMag_DrawProportionalText(Gfx** gfxP, Font* font, const char* text, s32 glyphOffset, bool isActualText) {
++    const f32 tracking = 1.25f; // entre letras
++    const f32 spaceGap = 4.75f; // somado ao tracking entre palavras
++    f32 scale = YREG(1) / 100.0f;
++    f32 total = -tracking;
++    f32 inkLeft;
++    f32 inkWidth;
++    s32 i;
++
++    for (i = 0; text[i] != '\0'; i++) {
++        EnMag_GetTitleGlyphInk(text[i], &inkLeft, &inkWidth);
++        total += (text[i] == ' ') ? spaceGap : inkWidth * scale + tracking;
++    }
++
++    f32 pen = 160.0f - total / 2.0f + (isActualText ? 0.0f : 1.0f);
++    s32 rectTop = YREG(10) + (isActualText ? 171 : 172);
++
++    for (i = 0; text[i] != '\0'; i++) {
++        if (text[i] == ' ') {
++            pen += spaceGap;
++            continue;
++        }
++        EnMag_GetTitleGlyphInk(text[i], &inkLeft, &inkWidth);
++        EnMag_DrawCharTextureSubpixel(gfxP, font->fontBuf + (text[i] - '\x37' + glyphOffset) * FONT_CHAR_TEX_SIZE,
++                                      (s32)((pen - inkLeft * scale) * 4.0f + 0.5f), rectTop);
++        pen += inkWidth * scale + tracking;
++    }
++}
++// #endregion
++
  bool EnMag_ShouldDrawPressStart(Font* font, Gfx** gfxP, bool isActualText) {
 -    if (!CVarGetInteger(CVAR_SETTING("TitleScreenTranslation"), 0) || !ResourceMgr_IsPalLoaded()) {
 +    // Mouse/Teclado: "CLICK TO START" (so maiusculas, mesma fonte); controle: "PRESS START" vanilla
@@ -3850,7 +3925,7 @@ index 6290d65b..238d94a9 100644
      u16 rectLeft = YREG(7) + ((length - 11) * -3);
      u16 rectTop = YREG(10) + 171;
      s32 i;
-@@ -461,15 +482,22 @@ bool EnMag_ShouldDrawPressStart(Font* font, Gfx** gfxP, bool isActualText) {
+@@ -461,15 +533,31 @@ bool EnMag_ShouldDrawPressStart(Font* font, Gfx** gfxP, bool isActualText) {
          rectTop++;
      }
  
@@ -3865,6 +3940,15 @@ index 6290d65b..238d94a9 100644
 +        }
 +    } else if (sFontType == FONT_TYPE_NTSC) {
 +        glyphOffset = 0xA1; // fonte NTSC: letras ficam 0xA1 depois das da PAL (ex. 'P' 0x19 -> 0xBA)
++    }
++
++    // O titulo classico em ingles continua com o passo fixo; fonte HD ou o texto em portugues usam a largura real
++    if (useMouseText && !translation && sFontType == FONT_TYPE_NTSC &&
++        (mousePtBr || (ResourceMgr_IsAltAssetsEnabled() &&
++                       ResourceMgr_FileAltExists("__OTR__textures/kanji/gMsgKanji8268CapitalITex")))) {
++        EnMag_DrawProportionalText(&gfx, font, startMsg, glyphOffset, isActualText);
++        *gfxP = gfx;
++        return false;
      }
  
      for (i = 0; i < length; i++) {

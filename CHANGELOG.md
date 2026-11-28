@@ -2,6 +2,10 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.4.2 — 2026-11-28
+- **Corrigido:** com fonte em HD (ou o texto em português) o texto do título ficava com buracos em volta do I. Passa a
+  ser espaçado pela largura real de cada letra. O `CLICK TO START` com a fonte clássica não mudou.
+
 ## 0.4.1 — 2026-11-28
 - Com o pack opcional `VanillaMouseHD-PtBr.o2r`, o título mostra **CLIQUE PARA INICIAR**. Sem ele continua `CLICK TO
   START`; com controle, o `PRESS START` original.
