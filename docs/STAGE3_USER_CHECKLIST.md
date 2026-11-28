@@ -61,9 +61,9 @@ O harness confirmou que há som (pico de áudio) nas ações abaixo, mas não a 
 ## G. Menus vanilla com mouse (aparência e sensação)
 - [ ] Título: 1º clique mostra "Click to start", 2º abre o File Select; intros pulam por clique.
 - [ ] File Select completo: abrir arquivo, Copiar, Apagar, Opções, teclado de nome (digitar e clicar nas letras).
-- [ ] Pausa: todas as páginas (itens, equipamento, mapa, quest, rodinha do mouse trocando página); arrastar item para C-esq/baixo/dir.
+- [ ] Pausa: todas as páginas (itens, equipamento, mapa, quest, rodinha do mouse trocando página); arrastar item para C-esq/baixo/dir. _(testado pela ponte em 2026-11-27; falta confirmar com mouse real)_
 - [ ] Mapa-múndi/mapas de dungeon: cursor e clique.
-- [ ] Game Over / Continuar, menu de salvar e escolhas Sim/Não (hit boxes alinhadas).
+- [ ] Game Over / Continuar, menu de salvar e escolhas Sim/Não (hit boxes alinhadas). _(testado pela ponte em 2026-11-27; falta confirmar com mouse real)_
 - [ ] Dica do rodapé do File Select com mouse vs controle.
 - [ ] Resoluções: 640x480, 1280x720, 1920x1080, ultrawide e janela vertical — hit boxes alinhadas com o desenho.
 

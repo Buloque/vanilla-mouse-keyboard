@@ -3,6 +3,8 @@
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
 ## 0.3.1 — 2026-11-27
+- Verificados no jogo (entrada de teste): arrastar item para os três botões C e cancelamentos; prompts de Game Over. Ponte dev ganhou
+  "segurar botão esquerdo" e "definir vida" (só em build com `SOH_DEV_BRIDGE`).
 - **Novo:** faixa de dicas do mouse no File Select em alemão, francês e japonês (antes caía no inglês). Escolhida pelo idioma do jogo;
   sem a imagem do idioma usa a inglesa. Imagens geradas por `scripts/make-mouse-hint-strips.py`. Só o inglês foi visto no jogo.
 - **Novo:** tela de nome da versão PAL (`z_file_nameset_PAL.c`) com cliques (teclas, Backspace, END, botão direito = voltar) e digitação

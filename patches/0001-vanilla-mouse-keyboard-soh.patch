@@ -462,10 +462,10 @@ index 016be3ed..58461d22 100644
 \ No newline at end of file
 +static RegisterShipInitFunc initFunc(RegisterBossRush);
 diff --git a/soh/soh/Enhancements/controls/Mouse.cpp b/soh/soh/Enhancements/controls/Mouse.cpp
-index 9cadf0a8..d0793268 100644
+index 9cadf0a8..5a1debb1 100644
 --- a/soh/soh/Enhancements/controls/Mouse.cpp
 +++ b/soh/soh/Enhancements/controls/Mouse.cpp
-@@ -2,41 +2,1329 @@
+@@ -2,41 +2,1341 @@
  #include "soh/OTRGlobals.h"
  #include "z64player.h"
  #include "global.h"
@@ -518,13 +518,14 @@ index 9cadf0a8..d0793268 100644
 +};
 +
 +enum MouseTestCommand : LONG { MOUSE_TEST_NONE, MOUSE_TEST_MOVE, MOUSE_TEST_LEFT_CLICK, MOUSE_TEST_RIGHT_CLICK,
-+                               MOUSE_TEST_KEY, MOUSE_TEST_TEXT, MOUSE_TEST_WHEEL, MOUSE_TEST_PAD, MOUSE_TEST_WARP, MOUSE_TEST_NEAR_NPC, MOUSE_TEST_RUPEES, MOUSE_TEST_EVENT_FLAG, MOUSE_TEST_SHIP_MENU, MOUSE_TEST_ITEM_GET_INF, MOUSE_TEST_INF_TABLE, MOUSE_TEST_SET_AGE, MOUSE_TEST_FULLSCREEN, MOUSE_TEST_KILL_BOSSES, MOUSE_TEST_STICK, MOUSE_TEST_GOD, MOUSE_TEST_BOSS_DEFEAT, MOUSE_TEST_BLUE_WARP, MOUSE_TEST_KILL_DODONGO };
++                               MOUSE_TEST_KEY, MOUSE_TEST_TEXT, MOUSE_TEST_WHEEL, MOUSE_TEST_PAD, MOUSE_TEST_WARP, MOUSE_TEST_NEAR_NPC, MOUSE_TEST_RUPEES, MOUSE_TEST_EVENT_FLAG, MOUSE_TEST_SHIP_MENU, MOUSE_TEST_ITEM_GET_INF, MOUSE_TEST_INF_TABLE, MOUSE_TEST_SET_AGE, MOUSE_TEST_FULLSCREEN, MOUSE_TEST_KILL_BOSSES, MOUSE_TEST_STICK, MOUSE_TEST_GOD, MOUSE_TEST_BOSS_DEFEAT, MOUSE_TEST_BLUE_WARP, MOUSE_TEST_KILL_DODONGO, MOUSE_TEST_LEFT_HOLD, MOUSE_TEST_HEALTH };
 +extern "C" PlayState* gPlayState;
 +#ifdef SOH_DEV_BRIDGE
 +void BossRush_HandleCompleteBoss(PlayState* play);
 +void BossRush_HandleBlueWarp(PlayState* play, f32 warpPosX, f32 warpPosZ); // dev: simula 'chefe derrotado' pelo mesmo caminho do mod
 +static bool sMouseTestGod = false; // vida cheia a cada quadro (so dev)
 +static int sMouseTestStickFrames = 0; static s8 sMouseTestStickX = 0, sMouseTestStickY = 0; // analogico virtual (so dev)
++static bool sMouseTestLeftHeld = false; // botao esquerdo "segurado" (arrastar itens na pausa)
 +static u16 sMouseTestPadPress = 0; // botao do controle virtual (so build de desenvolvimento), consumido em Play_Update
 +#endif
 +
@@ -604,6 +605,7 @@ index 9cadf0a8..d0793268 100644
 +                case MOUSE_TEST_MOVE:
 +                case MOUSE_TEST_LEFT_CLICK:
 +                case MOUSE_TEST_RIGHT_CLICK:
++                case MOUSE_TEST_LEFT_HOLD:
 +                    if (sMouseTestPointerActive) {
 +                        sMouseTestDeltaX = x - sMouseTestPointerX;
 +                        sMouseTestDeltaY = y - sMouseTestPointerY;
@@ -619,7 +621,10 @@ index 9cadf0a8..d0793268 100644
 +                        sMouseTestRightClick = true;
 +                        sMouseTestRightClickConsumed = false;
 +                    }
-+                    sMouseTestPointerMovedThisFrame = command == MOUSE_TEST_MOVE &&
++#ifdef SOH_DEV_BRIDGE
++                    if (command == MOUSE_TEST_LEFT_HOLD) { sMouseTestLeftHeld = value != 0; }
++#endif
++                    sMouseTestPointerMovedThisFrame = (command == MOUSE_TEST_MOVE || command == MOUSE_TEST_LEFT_HOLD) &&
 +                                                      (sMouseTestDeltaX != 0.0f || sMouseTestDeltaY != 0.0f);
 +                    break;
 +                case MOUSE_TEST_KEY:
@@ -701,6 +706,10 @@ index 9cadf0a8..d0793268 100644
 +                    break;
 +                case MOUSE_TEST_BOSS_DEFEAT:
 +                    if (gPlayState != nullptr) { BossRush_HandleCompleteBoss(gPlayState); }
++                    break;
++                case MOUSE_TEST_HEALTH:
++                    // dev: define a vida (em quartos de coracao); 0 faz o Link morrer (testa a tela de Game Over)
++                    if (gPlayState != nullptr) { gSaveContext.health = static_cast<s16>(value); }
 +                    break;
 +                case MOUSE_TEST_GOD:
 +                    sMouseTestGod = value != 0;
@@ -1596,6 +1605,9 @@ index 9cadf0a8..d0793268 100644
 +}
 +bool Mouse_IsLeftHeld() {
 +    if (CVAR_ENABLE_MOUSE_VALUE == 0 || Mouse_IsShipUiCapturing()) return false;
++#if defined(_WIN32) && defined(SOH_DEV_BRIDGE)
++    if (sMouseTestLeftHeld) return true;
++#endif
 +    return GetWindow()->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_LEFT);
 +}
 +bool Mouse_GetLeftClick() {
@@ -1797,7 +1809,7 @@ index 9cadf0a8..d0793268 100644
      }
  }
  
-@@ -149,6 +1437,43 @@ void Mouse_RegisterHandleQuickspin() {
+@@ -149,6 +1449,43 @@ void Mouse_RegisterHandleQuickspin() {
      REGISTER_VB_SHOULD(VB_SHOULD_QUICKSPIN, { Mouse_HandleQuickspin(should, va_arg(args, s8*), va_arg(args, s8*)); });
  }
  

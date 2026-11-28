@@ -61,3 +61,9 @@ Build Debug OK (x64\Debug\soh.exe 03:24). A análise e a revisão vieram do work
 - Fora de qualquer alvo o cursor não muda. OK.
 - Limite: Deku Tree tem 5 andares (código aceita 8); masmorra com mais andares NÃO testada. press_game_button só envia 1 botão por quadro (sem L+R+Z), então o warp de debug precisa do usuário ou de keybind de botão único.
 - Sem itens/flags da masmorra o mapa não tem alvos (primeiro teste na Deku Tree sem itens não provou nada).
+
+## 9. Arrastar para C, Game Over e mapas (2026-11-27, S6, 640x480, entrada de teste da ponte)
+- Arrastar (Itens): bomba -> C-esquerdo, estilingue -> C-baixo, ocarina -> C-direito equiparam; ícone acompanha o ponteiro; soltar fora e botão direito cancelam sem alterar os botões. OK (script `drag_items.mjs`).
+- Game Over (vida zerada pela ponte): "Save?" e "Continue playing?" com hover em Yes/No (promptChoice 0/4) e clique; Continue=Yes volta ao jogo, Continue=No vai ao título. Save=Yes não foi clicado. OK (`gameover.mjs`).
+- O hover só muda a escolha quando o ponteiro se move: um ponteiro parado sobre "No" ao abrir o 2º prompt mantém o destaque em "Yes" até mover.
+- Mapas (regressão limitada): Dodongo's Cavern sem itens mostra só 1F e o hover não escolhe alvo inexistente; mapa-múndi de save novo só tem a área atual. Medições com vários alvos continuam as das seções 7 e 8.
