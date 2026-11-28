@@ -2,6 +2,11 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## Instalação do zero — 2026-11-28
+- Guia seguido do download à tela de título numa pasta vazia (Release, ~10 GB, ~37 min de compilação, 44 arquivos
+  alterados idênticos aos de desenvolvimento). READMEs atualizados: espaço, tempo, painel *Zelda Online* do fork e o que
+  ainda não foi testado. Sem mudança no executável.
+
 ## Apresentação — 2026-11-28
 - A pasta `src/` (cópias completas dos arquivos alterados) saiu do repositório e do histórico: ficam só os patches.
 - README em inglês (`README.md`) e português (`README.pt-BR.md`), com ícone do mod, instalação passo a passo, o que não

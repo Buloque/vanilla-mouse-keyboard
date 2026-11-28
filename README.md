@@ -47,7 +47,7 @@ controller icons.
 | [Python 3](https://www.python.org/downloads/) | Used to generate `soh.o2r` |
 | [CMake](https://cmake.org/download/) 3.26 or newer | |
 | 8 GB of RAM or more | |
-| Plenty of free disk space | The development folders used for this mod (two build configurations) take about 35 GB |
+| About 15 GB of free disk space | A fresh Release build from these steps took about 10 GB |
 | Internet connection | The first configuration downloads the libraries (through vcpkg); it can take a long time |
 | **Your own** *Ocarina of Time* ROM | A version [supported by Ship of Harkinian](https://github.com/HarbourMasters/Shipwright#readme). Do not ask for ROMs here |
 
@@ -56,7 +56,9 @@ controller icons.
 While installing Git, Python and CMake, choose the option that **adds them to PATH**; then open a new PowerShell window
 and check that `git --version`, `python --version` and `cmake --version` answer.
 
-Open **PowerShell** in an empty folder with a short path (for example `C:\Dev`) and run each block in order.
+Open **PowerShell** in an empty folder with a short path (for example `C:\Dev`) and run each block in order. On the
+test PC (4 threads) steps 1 and 2 took about 30 seconds, and the three `cmake` commands of step 3 about 37 minutes in
+total (about 11 of them in the first, which also downloads and builds the libraries).
 
 **1. Download the game source this mod is built on** (the [`ocarina-coop`](https://github.com/cranebeaker/ocarina-coop)
 fork, at a fixed commit):
@@ -111,7 +113,9 @@ cmake --build build/x64 --target soh --config Release
 1. Go to `ShipMouse\x64\Release`. Keep `soh.exe`, `soh.o2r` and the `assets` folder together.
 2. For better controller detection, copy `ShipMouse\build\x64\gamecontrollerdb.txt` there too.
 3. Run `soh.exe`. On the first launch, point it to your ROM so it can create `oot.o2r`.
-4. Click to start. Press **Esc** for the Ship menu.
+4. The fork this mod is built on shows a **Zelda Online** panel at launch until you turn it off. To play offline, press
+   **Esc**, go to **Network > Zelda Online** and click **Disable** (the choice is saved).
+5. Click to start. Press **Esc** for the Ship menu.
 
 > **Already use Ship of Harkinian?** Keep this build in its own folder, and back up your saves and
 > `shipofharkinian.json` before copying anything into it. Saves from other builds were not tested.
@@ -176,10 +180,11 @@ D-Pad left also moves to **V** so that **F** can be Chat (only if you were still
 - **Linux, macOS** and any platform other than Windows 11.
 - **A complete Boss Rush** with real fights through the credits (only the flow was exercised).
 - **The official Ship of Harkinian source:** the patches target the fork and commit above only.
-- **Playing the Release build:** it was compiled with the instructions' configuration, but gameplay testing used the
-  Debug build.
-- **A fresh download-to-play run of these instructions:** the patches were checked against a clean copy of the base, but
-  the whole sequence was not repeated on a new machine.
+- **Playing the Release build:** a fresh build from these steps opened and showed the title screen (also with the
+  Portuguese pack), but gameplay testing used the Debug build.
+- **These instructions on a brand-new PC:** they were followed from download to title screen in an empty folder, on a PC
+  that already had Visual Studio Build Tools 2022, Git, Python and CMake. Creating `oot.o2r` from a ROM on first launch
+  was skipped (an existing file was used).
 - The fork's **online co-op features**, **Randomizer** play and **Master Quest** together with the mouse.
 - Minigames such as fishing have no special mouse handling; they use the normal gameplay controls.
 
