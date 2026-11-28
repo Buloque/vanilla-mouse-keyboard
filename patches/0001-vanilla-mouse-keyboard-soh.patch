@@ -462,10 +462,10 @@ index 016be3ed..58461d22 100644
 \ No newline at end of file
 +static RegisterShipInitFunc initFunc(RegisterBossRush);
 diff --git a/soh/soh/Enhancements/controls/Mouse.cpp b/soh/soh/Enhancements/controls/Mouse.cpp
-index 9cadf0a8..5a1debb1 100644
+index 9cadf0a8..39ce6149 100644
 --- a/soh/soh/Enhancements/controls/Mouse.cpp
 +++ b/soh/soh/Enhancements/controls/Mouse.cpp
-@@ -2,41 +2,1341 @@
+@@ -2,41 +2,1359 @@
  #include "soh/OTRGlobals.h"
  #include "z64player.h"
  #include "global.h"
@@ -921,8 +921,15 @@ index 9cadf0a8..5a1debb1 100644
 +//   Unchanged= transicoes sem PlayState e gameplay (a captura/ocultacao em gameplay e da politica de captura).
 +enum class CursorPolicy { Visible, Hidden, Unchanged };
 +
++// Ha caixa de texto em andamento? MSGMODE_PAUSED nao conta: o sistema de mensagens fica parado, sem caixa, e pode
++// permanecer assim (ex.: depois de equipar pelo menu de pausa) ate o proximo texto.
++static bool Mouse_IsTextboxActive() {
++    return gPlayState != nullptr && gPlayState->msgCtx.msgMode != MSGMODE_NONE &&
++           gPlayState->msgCtx.msgMode != MSGMODE_PAUSED;
++}
++
 +static bool Mouse_IsDialogChoiceActive() {
-+    if (gPlayState == nullptr || gPlayState->msgCtx.msgMode == MSGMODE_NONE) return false;
++    if (!Mouse_IsTextboxActive()) return false;
 +    const u8 endType = gPlayState->msgCtx.textboxEndType;
 +    return endType == TEXTBOX_ENDTYPE_2_CHOICE || endType == TEXTBOX_ENDTYPE_3_CHOICE;
 +}
@@ -1456,7 +1463,18 @@ index 9cadf0a8..5a1debb1 100644
 +    for (const auto& [id, mapping] : buttonChat->GetAllButtonMappings()) {
 +        if (mapping->GetPhysicalDeviceType() == Ship::PhysicalDeviceType::Keyboard) chatHasKeyboard = true;
 +    }
-+    if (!chatHasKeyboard) {
++    // Perfil personalizado: se o usuario pos F em outro botao, o Chat nao toma a tecla (ela faria duas coisas).
++    // A e direcional-esquerdo ficam de fora: neles o F e padrao antigo e e removido por esta migracao.
++    bool fUsedElsewhere = false;
++    for (const auto& [bitmask, button] : controller->GetAllButtons()) {
++        if (bitmask == BTN_A || bitmask == BTN_DLEFT || bitmask == BTN_CUSTOM_DIALOGUE || button == nullptr) continue;
++        const std::string idF = "P0-B" + std::to_string(static_cast<unsigned>(bitmask)) + "-KB33";
++        if (button->GetAllButtonMappings().count(idF) != 0) fUsedElsewhere = true;
++    }
++    if (fUsedElsewhere) {
++        SPDLOG_INFO("[MouseMod] Chat migration: F already bound to another button by the user; Chat left unbound");
++    }
++    if (!chatHasKeyboard && !fUsedElsewhere) {
 +        auto mapping = std::make_shared<Ship::KeyboardKeyToButtonMapping>(0, BTN_CUSTOM_DIALOGUE, Ship::KbScancode::LUS_KB_F);
 +        mapping->SaveToConfig();
 +        buttonChat->AddButtonMapping(mapping);
@@ -1672,7 +1690,7 @@ index 9cadf0a8..5a1debb1 100644
 +    const bool right = window->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_RIGHT);
 +    bool active = MOUSE_ENABLED && CVarGetInteger(CVAR_SETTING("MouseMod.GameplayButtons"), 1) != 0 &&
 +                  gPlayState != nullptr && window->IsMouseCaptured() && Mouse_IsGameplayActive() &&
-+                  gPlayState->pauseCtx.state == 0 && gPlayState->msgCtx.msgMode == MSGMODE_NONE &&
++                  gPlayState->pauseCtx.state == 0 && !Mouse_IsTextboxActive() &&
 +                  Mouse_GetLastInputDevice() != MOUSE_INPUT_DEVICE_GAMEPAD;
 +    if (active) {
 +        Player* player = GET_PLAYER(gPlayState);
@@ -1809,7 +1827,7 @@ index 9cadf0a8..5a1debb1 100644
      }
  }
  
-@@ -149,6 +1449,43 @@ void Mouse_RegisterHandleQuickspin() {
+@@ -149,6 +1467,43 @@ void Mouse_RegisterHandleQuickspin() {
      REGISTER_VB_SHOULD(VB_SHOULD_QUICKSPIN, { Mouse_HandleQuickspin(should, va_arg(args, s8*), va_arg(args, s8*)); });
  }
  

@@ -2,7 +2,12 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
-## 0.3.1 — 2026-11-27
+## 0.3.1 — 2026-11-27/28
+- **Corrigido:** depois de equipar pelo menu de pausa, o jogo ficava em `MSGMODE_PAUSED` (sem caixa de texto) e o mod tratava isso como
+  diálogo aberto: botões esquerdo/direito do mouse sem efeito em gameplay. O estado agora não conta como diálogo
+  (`Mouse_IsTextboxActive`). Compilado; **efeito dos botões ainda não verificado com mouse físico**.
+- **Perfis personalizados:** se o F já estiver em outro botão escolhido pelo usuário, a migração não o coloca no botão Chat.
+  Vale para perfis ainda não migrados. Compilado; não testado.
 - Verificados no jogo (entrada de teste): arrastar item para os três botões C e cancelamentos; prompts de Game Over. Ponte dev ganhou
   "segurar botão esquerdo" e "definir vida" (só em build com `SOH_DEV_BRIDGE`).
 - **Novo:** faixa de dicas do mouse no File Select em alemão, francês e japonês (antes caía no inglês). Escolhida pelo idioma do jogo;

@@ -65,7 +65,8 @@ Controles:
 - **Mouse:** esquerdo = confirmar (menus) / ataque B (jogo); direito = voltar (menus) / defender R (jogo); roda troca a
   página da pausa. `gSettings.MouseMod.GameplayButtons = 0` desliga os botões de jogo.
 - **Teclado:** **F** (botão novo **Chat**), **X** ou **Ctrl** = interagir (A). O D-pad esquerdo do teclado passa a ser **V**
-  (migração única `InteractKeyMigrated3`; só altera perfis que ainda usam os padrões antigos).
+  (migração única `InteractKeyMigrated3`; só altera perfis que ainda usam os padrões antigos; se o F já estiver em outro
+  botão, o Chat fica sem tecla e o usuário escolhe no editor de controles).
 - **Controle:** inalterado. As dicas do rodapé trocam entre mouse e controle conforme o último dispositivo usado.
 
 ## Textura de ícones (`pack/`)
