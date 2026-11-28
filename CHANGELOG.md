@@ -2,6 +2,10 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## Criação do oot.o2r testada — 2026-11-28
+- O build Release da instalação do zero criou o `oot.o2r` a partir de uma ROM USA (Rev 2) e funcionou (teste do
+  autor). READMEs atualizados. Sem mudança no executável.
+
 ## Build Release jogado — 2026-11-28
 - O autor jogou brevemente o build Release da instalação do zero e funcionou. READMEs atualizados; a criação do
   `oot.o2r` a partir da ROM continua sem teste. Sem mudança no executável.

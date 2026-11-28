@@ -182,9 +182,8 @@ você ainda usava os padrões antigos).
 - **Boss Rush completo** com lutas reais até os créditos (só o fluxo foi exercitado).
 - **O código oficial do Ship of Harkinian:** os patches são só para o fork e o commit acima.
 - **Estas instruções num PC novo:** foram seguidas do download até o jogo numa pasta vazia, num PC que já tinha
-  Visual Studio Build Tools 2022, Git, Python e CMake. O build Release gerado foi jogado brevemente e funcionou (a
-  maior parte dos testes usou o build Debug). A criação do `oot.o2r` a partir da ROM na primeira abertura foi pulada
-  (usou um arquivo pronto).
+  Visual Studio Build Tools 2022, Git, Python e CMake. O build Release gerado criou o `oot.o2r` a partir de uma ROM
+  USA (Rev 2), foi jogado brevemente e funcionou (a maior parte dos testes usou o build Debug).
 - As funções de **co-op online** do fork, o **Randomizer** e o **Master Quest** junto com o mouse.
 - Minijogos como a pesca não têm tratamento especial de mouse: usam os controles normais.
 

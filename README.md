@@ -181,9 +181,8 @@ D-Pad left also moves to **V** so that **F** can be Chat (only if you were still
 - **A complete Boss Rush** with real fights through the credits (only the flow was exercised).
 - **The official Ship of Harkinian source:** the patches target the fork and commit above only.
 - **These instructions on a brand-new PC:** they were followed from download to gameplay in an empty folder, on a PC
-  that already had Visual Studio Build Tools 2022, Git, Python and CMake. The resulting Release build was played
-  briefly and worked (most testing used the Debug build). Creating `oot.o2r` from a ROM on first launch was skipped
-  (an existing file was used).
+  that already had Visual Studio Build Tools 2022, Git, Python and CMake. The resulting Release build created
+  `oot.o2r` from a USA (Rev 2) ROM, was played briefly and worked (most testing used the Debug build).
 - The fork's **online co-op features**, **Randomizer** play and **Master Quest** together with the mouse.
 - Minigames such as fishing have no special mouse handling; they use the normal gameplay controls.
 
