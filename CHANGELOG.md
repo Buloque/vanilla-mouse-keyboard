@@ -2,6 +2,10 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## Licença — 2026-11-28
+- Definida: código do mod sob MIT; ícones e faixas sob CC BY-NC 4.0 com permissão extra para projetos Ship (`LICENSE`,
+  `ASSETS-LICENSE.md`, `NOTICE.md`, `CREDITS.md`). Sem mudança no executável.
+
 ## 0.4.3 — 2026-11-28
 - **Corrigido:** o espaçamento da 0.4.2 não valia com pack de tradução (mensagens no formato PAL), em que o título usa a
   fonte das caixas de diálogo, com letras em outra posição. As duas fontes são medidas agora. Conferido em capturas com

@@ -105,5 +105,11 @@ São gerados por `scripts/make-mouse-hd-pack.py`.
 
 ## Licença e créditos
 
-Sem licença definida ainda (decisão pendente do autor). Baseado no Ship of Harkinian / libultraship e no fork
-`ocarina-coop`; o código deles mantém as licenças originais. Nenhum arquivo do jogo original está neste repositório.
+Modelo inspirado no do Ship of Harkinian original (resumo; os textos que valem são os arquivos citados):
+
+- **Código escrito para o mod** e documentação: [MIT](LICENSE), código aberto.
+- **Ícones e faixas de dicas** feitos para o mod: [CC BY-NC 4.0 com permissão extra para projetos Ship](ASSETS-LICENSE.md),
+  como os recursos do Ship. Fora de um projeto Ship, o uso comercial não é permitido.
+- **Código do Ship e do fork base, libultraship e conteúdo do jogo** continuam com seus donos: veja [NOTICE.md](NOTICE.md).
+
+Créditos em [CREDITS.md](CREDITS.md). Nenhum arquivo do jogo original está neste repositório.

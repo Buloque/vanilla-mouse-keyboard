@@ -1,0 +1,13 @@
+# What is licensed, and what is not
+
+| Part | Terms |
+|---|---|
+| Code written for this mod (its own lines in `patches/` and `src/`, and `scripts/`) | MIT, see [LICENSE](LICENSE) |
+| Art made for this mod (icons, hint strips, packs in `pack/`) | CC BY-NC 4.0 with extra permission for Ship projects, see [ASSETS-LICENSE.md](ASSETS-LICENSE.md) |
+| Ship of Harkinian code, and the fork this mod is based on, as found in `src/` (full copies of modified files) and in the context lines of `patches/` | Belongs to its authors. Not relicensed here. At the time of writing the upstream repository publishes a license for its assets only, not for its source code |
+| libultraship (patched by `patches/0002-*`) | MIT, Copyright (c) 2022 kenix3, see [licenses/libultraship-LICENSE.txt](licenses/libultraship-LICENSE.txt) |
+| Documentation of this mod (`README.md`, `CHANGELOG.md`, `docs/`) | MIT, same terms as the code |
+| The Legend of Zelda: Ocarina of Time, its content, names and trademarks | Property of Nintendo. No file from the game is included, and none is licensed here |
+
+This is an unofficial fan project, not affiliated with or endorsed by Nintendo or Harbour Masters. Playing requires your
+own legally obtained copy of the game.
