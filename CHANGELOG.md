@@ -2,6 +2,21 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.4.0 — 2026-11-28
+- **Ocarina no teclado e mouse:** o padrão passa a ser *Customize Ocarina Controls* **desligado**: W/A/S/D = C cima/esquerda/
+  baixo/direita, **Q** ou botão **esquerdo** = A, botão **direito** para de tocar. Corrigido: com o analógico no WASD, W e S
+  distorciam o tom e a música não era reconhecida. O modo customizado (com *pitch* por arrasto) continua como opção.
+  O botão direito não confirma perguntas como "Warp to…?". Não testados em jogo: aprender música, sapos, jogo da memória e
+  espantalho com o mouse.
+- **F não rola** mais (conversa, abre, guarda etc. como antes). Opção *Chat Key (F) Can Roll* volta ao comportamento anterior.
+  Pulo para trás e para os lados e o golpe saltado não mudaram.
+- **Pausa:** botão direito fecha o menu (antes abria o salvar; salvar continua no botão *Save*). Corrigido o som repetido na
+  página de itens vazia ao mexer o mouse.
+- **Nome do save:** o segundo Enter, com o cursor em END, confirma. O mouse parado não desfaz mais o cursor.
+- **Tutorial de mira (texto 0x218):** no teclado/mouse mostra a tecla do botão Chat no lugar do ícone de A.
+- Ao instalar, *Right Stick Aiming* e *Allow moving while in first-person mode* são ligados uma vez.
+- Packs **opcionais** de ícones do mouse em HD: `pack/VanillaMouseHD.o2r` e `pack/VanillaMouseHD-PtBr.o2r`.
+
 ## 0.3.3 — 2026-11-28
 - **Corrigido:** inclinar o escudo e fazer o giro movendo o mouse. Os dois liam a posição absoluta do cursor, presa no centro
   durante a captura (defeito herdado do Ship base); agora acumulam o movimento relativo. Verificado pela ponte dev: o escudo segue

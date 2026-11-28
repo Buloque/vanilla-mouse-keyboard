@@ -342,6 +342,27 @@ index e8d71c32..779bd6df 100644
  u8 Message_ShouldAdvanceSilent(PlayState* play);
  void Message_CloseTextbox(PlayState*);
  void Message_StartTextbox(PlayState* play, u16 textId, Actor* actor);
+diff --git a/soh/soh/Enhancements/TimeSavers/ImprovedRoll.cpp b/soh/soh/Enhancements/TimeSavers/ImprovedRoll.cpp
+index 3c3edf54..59878376 100644
+--- a/soh/soh/Enhancements/TimeSavers/ImprovedRoll.cpp
++++ b/soh/soh/Enhancements/TimeSavers/ImprovedRoll.cpp
+@@ -1,6 +1,7 @@
+ #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
+ #include "soh/ShipInit.hpp"
+ #include "global.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ 
+ extern "C" {
+ void Player_SetupRoll(Player* player, PlayState* play);
+@@ -16,7 +17,7 @@ void ImprovedRoll_Register() {
+         Input* controlInput = va_arg(args, Input*);
+         s32 floorType = va_arg(args, s32);
+         if ((player->skelAnime.curFrame >= 15.0f) && CHECK_BTN_ALL(controlInput->press.button, BTN_A) &&
+-            (floorType != 7)) {
++            (floorType != 7) && !(player->actor.category == ACTORCAT_PLAYER && Mouse_ShouldBlockRoll())) {
+             Player_SetupRoll(player, play);
+             *should = true;
+         }
 diff --git a/soh/soh/Enhancements/boss-rush/BossRush.cpp b/soh/soh/Enhancements/boss-rush/BossRush.cpp
 index 016be3ed..58461d22 100644
 --- a/soh/soh/Enhancements/boss-rush/BossRush.cpp
@@ -462,10 +483,10 @@ index 016be3ed..58461d22 100644
 \ No newline at end of file
 +static RegisterShipInitFunc initFunc(RegisterBossRush);
 diff --git a/soh/soh/Enhancements/controls/Mouse.cpp b/soh/soh/Enhancements/controls/Mouse.cpp
-index 9cadf0a8..25f3397a 100644
+index 9cadf0a8..6dcd193a 100644
 --- a/soh/soh/Enhancements/controls/Mouse.cpp
 +++ b/soh/soh/Enhancements/controls/Mouse.cpp
-@@ -2,37 +2,1387 @@
+@@ -2,37 +2,1472 @@
  #include "soh/OTRGlobals.h"
  #include "z64player.h"
  #include "global.h"
@@ -521,7 +542,7 @@ index 9cadf0a8..25f3397a 100644
 +};
 +
 +enum MouseTestCommand : LONG { MOUSE_TEST_NONE, MOUSE_TEST_MOVE, MOUSE_TEST_LEFT_CLICK, MOUSE_TEST_RIGHT_CLICK,
-+                               MOUSE_TEST_KEY, MOUSE_TEST_TEXT, MOUSE_TEST_WHEEL, MOUSE_TEST_PAD, MOUSE_TEST_WARP, MOUSE_TEST_NEAR_NPC, MOUSE_TEST_RUPEES, MOUSE_TEST_EVENT_FLAG, MOUSE_TEST_SHIP_MENU, MOUSE_TEST_ITEM_GET_INF, MOUSE_TEST_INF_TABLE, MOUSE_TEST_SET_AGE, MOUSE_TEST_FULLSCREEN, MOUSE_TEST_KILL_BOSSES, MOUSE_TEST_STICK, MOUSE_TEST_GOD, MOUSE_TEST_BOSS_DEFEAT, MOUSE_TEST_BLUE_WARP, MOUSE_TEST_KILL_DODONGO, MOUSE_TEST_LEFT_HOLD, MOUSE_TEST_HEALTH, MOUSE_TEST_GAMEPLAY, MOUSE_TEST_CIRCLE };
++                               MOUSE_TEST_KEY, MOUSE_TEST_TEXT, MOUSE_TEST_WHEEL, MOUSE_TEST_PAD, MOUSE_TEST_WARP, MOUSE_TEST_NEAR_NPC, MOUSE_TEST_RUPEES, MOUSE_TEST_EVENT_FLAG, MOUSE_TEST_SHIP_MENU, MOUSE_TEST_ITEM_GET_INF, MOUSE_TEST_INF_TABLE, MOUSE_TEST_SET_AGE, MOUSE_TEST_FULLSCREEN, MOUSE_TEST_KILL_BOSSES, MOUSE_TEST_STICK, MOUSE_TEST_GOD, MOUSE_TEST_BOSS_DEFEAT, MOUSE_TEST_BLUE_WARP, MOUSE_TEST_KILL_DODONGO, MOUSE_TEST_LEFT_HOLD, MOUSE_TEST_HEALTH, MOUSE_TEST_GAMEPLAY, MOUSE_TEST_CIRCLE, MOUSE_TEST_MESSAGE };
 +extern "C" PlayState* gPlayState;
 +#ifdef SOH_DEV_BRIDGE
 +void BossRush_HandleCompleteBoss(PlayState* play);
@@ -730,6 +751,12 @@ index 9cadf0a8..25f3397a 100644
 +                    sMouseTestCircleRadius = y;
 +                    sMouseTestCircleAngle = 0.0f;
 +                    sMouseTestCircleTicks = static_cast<int>(value);
++                    break;
++                case MOUSE_TEST_MESSAGE:
++                    // So build de desenvolvimento: abre a caixa de texto 'value' (para conferir textos especificos)
++                    if (gPlayState != nullptr && value > 0) {
++                        Message_StartTextbox(gPlayState, static_cast<u16>(value), nullptr);
++                    }
 +                    break;
 +                case MOUSE_TEST_GOD:
 +                    sMouseTestGod = value != 0;
@@ -1201,6 +1228,66 @@ index 9cadf0a8..25f3397a 100644
 +    if (sPitchState > 0) return 0x00400000u;
 +    if (sPitchState < 0) return 0x00800000u;
 +    return 0u;
++}
++
++// Letra ou numero da tecla de teclado ligada ao botao Chat (padrao F). 0 se nao houver tecla de um caractere.
++char Mouse_GetChatKeyChar() {
++    auto controlDeck = Ship::Context::GetRawInstance()->GetControlDeck();
++    auto controller = controlDeck != nullptr ? controlDeck->GetControllerByPort(0) : nullptr;
++    auto button = controller != nullptr ? controller->GetButtonByBitmask(BTN_CUSTOM_DIALOGUE) : nullptr;
++    if (button == nullptr) return 0;
++    for (const auto& [id, mapping] : button->GetAllButtonMappings()) {
++        if (mapping == nullptr || mapping->GetMappingType() != MAPPING_TYPE_KEYBOARD) continue;
++        const std::string name = mapping->GetPhysicalInputName();
++        if (name.size() == 1 && isalnum(static_cast<unsigned char>(name[0]))) {
++            return static_cast<char>(toupper(static_cast<unsigned char>(name[0])));
++        }
++    }
++    return 0;
++}
++
++// Modos de mensagem em que e o jogador quem toca. Fora do toque livre a politica de captura solta o mouse (aprender
++// musica, sapos, jogo da memoria, espantalho), entao os botoes da ocarina nao podem depender de captura.
++static bool Mouse_IsPlayerOcarinaMode() {
++    if (gPlayState == nullptr || gPlayState->pauseCtx.state != 0) return false;
++    switch (gPlayState->msgCtx.msgMode) {
++        case MSGMODE_OCARINA_PLAYING:
++        case MSGMODE_SONG_PLAYBACK:
++        case MSGMODE_SCARECROW_LONG_RECORDING_ONGOING:
++        case MSGMODE_SCARECROW_RECORDING_ONGOING:
++        case MSGMODE_MEMORY_GAME_PLAYER_PLAYING:
++        case MSGMODE_FROGS_PLAYING:
++        case MSGMODE_FROGS_WAITING:
++            return true;
++        default:
++            return false;
++    }
++}
++
++// Ocarina no teclado e mouse. As teclas de nota (padrao W/A/S/D/Q, os mapeamentos BTN_CUSTOM_OCARINA_NOTE_*) tambem
++// movem o analogico (WASD), que dobra o tom e faz a musica nao ser reconhecida: com uma tecla de nota segurada o
++// analogico e ignorado (retorno 1). Sem "Customize Ocarina Controls", essas teclas viram os botoes originais (C e A) e o
++// botao esquerdo do mouse tambem e A (o direito para de tocar, ver Mouse_ApplyGameplayButtons). Controle nao e afetado.
++int Mouse_ApplyOcarinaInput(unsigned int* buttons) {
++    if (Mouse_GetLastInputDevice() == MOUSE_INPUT_DEVICE_GAMEPAD) return 0;
++    const unsigned int notes = *buttons & (BTN_CUSTOM_OCARINA_NOTE_D4 | BTN_CUSTOM_OCARINA_NOTE_F4 |
++                                           BTN_CUSTOM_OCARINA_NOTE_A4 | BTN_CUSTOM_OCARINA_NOTE_B4 |
++                                           BTN_CUSTOM_OCARINA_NOTE_D5);
++    if (CVarGetInteger(CVAR_SETTING("CustomOcarina.Enabled"), 0) == 0) {
++        if (notes & BTN_CUSTOM_OCARINA_NOTE_D5) *buttons |= BTN_CUP;
++        if (notes & BTN_CUSTOM_OCARINA_NOTE_B4) *buttons |= BTN_CLEFT;
++        if (notes & BTN_CUSTOM_OCARINA_NOTE_F4) *buttons |= BTN_CDOWN;
++        if (notes & BTN_CUSTOM_OCARINA_NOTE_A4) *buttons |= BTN_CRIGHT;
++        // Q tambem e o L padrao, que nos controles originais reinicia a musica: enquanto e nota, o L e descartado.
++        if (notes & BTN_CUSTOM_OCARINA_NOTE_D4) *buttons = (*buttons & ~BTN_L) | BTN_A;
++        bool left = CVAR_ENABLE_MOUSE_VALUE != 0 && !Mouse_IsShipUiCapturing() && Mouse_IsPlayerOcarinaMode() &&
++                    Mouse_IsApplicationFocused() && GetWindow()->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_LEFT);
++#if defined(_WIN32) && defined(SOH_DEV_BRIDGE)
++        left = left || (sMouseTestGameplay & 2) != 0;
++#endif
++        if (left) *buttons |= BTN_A;
++    }
++    return notes != 0;
 +}
 +
 +static bool Mouse_ProjectActorX(Actor* actor, float* screenX) {
@@ -1724,10 +1811,27 @@ index 9cadf0a8..25f3397a 100644
 +static void Mouse_ApplyGameplayButtons(Input* input) {
 +    static bool sLeftPrev = false, sRightPrev = false;
 +    auto window = GetWindow();
-+    const bool left = window->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_LEFT);
-+    const bool right = window->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_RIGHT);
++    bool left = window->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_LEFT);
++    bool right = window->GetMouseState(Ship::MouseBtn::LUS_MOUSE_BTN_RIGHT);
++    bool captured = window->IsMouseCaptured();
++#if defined(_WIN32) && defined(SOH_DEV_BRIDGE)
++    if (sMouseTestGameplay != 0) {
++        left = (sMouseTestGameplay & 2) != 0;
++        right = (sMouseTestGameplay & 1) != 0;
++        captured = true;
++    }
++#endif
++    // Ocarina com os controles originais: o botao direito para de tocar (B); o esquerdo toca a nota A. Nunca numa
++    // escolha (ex.: "Warp to ...?"), onde o B original CONFIRMA a opcao marcada.
++    if (right && !sRightPrev && CVAR_ENABLE_MOUSE_VALUE != 0 && !Mouse_IsShipUiCapturing() &&
++        (captured || Mouse_IsApplicationFocused()) && Mouse_IsPlayerOcarinaMode() && !Mouse_IsDialogChoiceActive() &&
++        CVarGetInteger(CVAR_SETTING("CustomOcarina.Enabled"), 0) == 0 &&
++        Mouse_GetLastInputDevice() != MOUSE_INPUT_DEVICE_GAMEPAD) {
++        input->cur.button |= BTN_B;
++        input->press.button |= BTN_B;
++    }
 +    bool active = MOUSE_ENABLED && CVarGetInteger(CVAR_SETTING("MouseMod.GameplayButtons"), 1) != 0 &&
-+                  gPlayState != nullptr && window->IsMouseCaptured() && Mouse_IsGameplayActive() &&
++                  gPlayState != nullptr && captured && Mouse_IsGameplayActive() &&
 +                  gPlayState->pauseCtx.state == 0 && !Mouse_IsTextboxActive() &&
 +                  Mouse_GetLastInputDevice() != MOUSE_INPUT_DEVICE_GAMEPAD;
 +    if (active) {
@@ -1747,6 +1851,12 @@ index 9cadf0a8..25f3397a 100644
 +    // Sem borda ao entrar em gameplay com o botao ja segurado (ex.: depois de fechar um menu)
 +    sLeftPrev = left;
 +    sRightPrev = right;
++}
++
++// 1 quando o A deste quadro veio so do botao Chat (F) e a opcao de rolar com ele esta desligada.
++static bool sChatBlocksRoll = false;
++int Mouse_ShouldBlockRoll() {
++    return sChatBlocksRoll ? 1 : 0;
  }
  
 +void Mouse_ApplyVirtualInput(void* inputPtr) {
@@ -1757,6 +1867,9 @@ index 9cadf0a8..25f3397a 100644
 +        // Por isso a borda de subida do Chat e derivada de cur (quadro atual x anterior), sem depender de press.
 +        static bool sChatWasDown = false;
 +        const bool chatDown = (chatInput->cur.button & BTN_CUSTOM_DIALOGUE) != 0;
++        // Antes de somar o Chat ao A: se o A real (X/Ctrl, controle) tambem foi apertado, a rolagem vale.
++        sChatBlocksRoll = chatDown && !sChatWasDown && (chatInput->press.button & BTN_A) == 0 &&
++                          CVarGetInteger(CVAR_SETTING("MouseMod.ChatKeyRolls"), 0) == 0;
 +        if (chatDown) chatInput->cur.button |= BTN_A;
 +        if (chatDown && !sChatWasDown) chatInput->press.button |= BTN_A;
 +        sChatWasDown = chatDown;
@@ -1782,13 +1895,6 @@ index 9cadf0a8..25f3397a 100644
 +        input->cur.stick_x = sMouseTestStickX; input->cur.stick_y = sMouseTestStickY;
 +        input->rel.stick_x = sMouseTestStickX; input->rel.stick_y = sMouseTestStickY;
 +        sMouseTestStickFrames--;
-+    }
-+    {
-+        static u16 sTestHeldPrev = 0;
-+        const u16 held = static_cast<u16>(((sMouseTestGameplay & 1) ? BTN_R : 0) | ((sMouseTestGameplay & 2) ? BTN_B : 0));
-+        input->cur.button |= held;
-+        input->press.button |= held & ~sTestHeldPrev;
-+        sTestHeldPrev = held;
 +    }
 +    if (sMouseTestPadPress != 0) {
 +        input->press.button |= sMouseTestPadPress;
@@ -1855,7 +1961,7 @@ index 9cadf0a8..25f3397a 100644
  void Mouse_HandleThirdPerson(f32* newCamX, f32* newCamY) {
      if (MOUSE_ENABLED) {
          *newCamX -= mouseCoordRel.x * 40.0f;
-@@ -59,7 +1409,8 @@ void Mouse_HandleFirstPerson(Player* player) {
+@@ -59,7 +1494,8 @@ void Mouse_HandleFirstPerson(Player* player) {
  void Mouse_RecenterCursor() {
      u32 width = GetWindow()->GetWidth();
      u32 height = GetWindow()->GetHeight();
@@ -1865,7 +1971,7 @@ index 9cadf0a8..25f3397a 100644
          GetWindow()->SetMousePos({ static_cast<s32>(width / 2), static_cast<s32>(height / 2) });
      }
  }
-@@ -70,9 +1421,8 @@ void Mouse_HandleShield(f32* sp50, f32* sp54) {
+@@ -70,9 +1506,8 @@ void Mouse_HandleShield(f32* sp50, f32* sp54) {
          s32 height = GetWindow()->GetHeight();
          f32 xBound = 7200 / (width / 2.0f);
          f32 yBound = 6000 / (height / 2.0f);
@@ -1877,7 +1983,7 @@ index 9cadf0a8..25f3397a 100644
          *sp50 = CLAMP(*sp50, -7200, 7200);
          *sp54 = CLAMP(*sp54, -6000, 6000);
      }
-@@ -86,8 +1436,8 @@ static u8 quickspinCount = 0;
+@@ -86,8 +1521,8 @@ static u8 quickspinCount = 0;
  void Mouse_UpdateQuickspinCount() {
      if (MOUSE_ENABLED) {
          quickspinCount = (quickspinCount + 1) % 5;
@@ -1888,7 +1994,7 @@ index 9cadf0a8..25f3397a 100644
      } else {
          quickspinCount = 0;
      }
-@@ -149,6 +1499,43 @@ void Mouse_RegisterHandleQuickspin() {
+@@ -149,6 +1584,59 @@ void Mouse_RegisterHandleQuickspin() {
      REGISTER_VB_SHOULD(VB_SHOULD_QUICKSPIN, { Mouse_HandleQuickspin(should, va_arg(args, s8*), va_arg(args, s8*)); });
  }
  
@@ -1897,7 +2003,7 @@ index 9cadf0a8..25f3397a 100644
 +    CVarRegisterInteger(CVAR_SETTING("FreeLook.Enabled"), 1);
 +
 +    // Padroes do mod aplicados UMA vez (nao sobrescrevem escolhas posteriores): primeira pessoa sem inversoes e sem
-+    // auto-centro, e ocarina customizada ligada (as teclas das notas vem de ControllerDefaultMappings).
++    // auto-centro.
 +    // Camera com mouse depende do Free Look; o callback de "Enable Mouse Controls" so roda ao clicar, e a opcao ja
 +    // nasce ligada, entao ligamos aqui uma vez (perfis antigos com Free Look salvo em 0 nunca recebiam a camera).
 +    if (CVarGetInteger(CVAR_SETTING("MouseMod.FreeLookDefaultApplied"), 0) == 0) {
@@ -1907,6 +2013,23 @@ index 9cadf0a8..25f3397a 100644
 +        CVarSetInteger(CVAR_SETTING("MouseMod.FreeLookDefaultApplied"), 1);
 +        Ship::Context::GetRawInstance()->GetWindow()->GetGui()->SaveConsoleVariablesNextFrame();
 +    }
++    // Ocarina: o padrao passou a ser "Customize Ocarina Controls" desligado (ver Mouse_ApplyOcarinaInput). Perfis que o
++    // mod tinha ligado sao desligados uma vez; ligar de novo depois e respeitado.
++    if (CVarGetInteger(CVAR_SETTING("MouseMod.OcarinaStandardApplied"), 0) == 0) {
++        // So desfaz o que uma versao anterior do mod ligou; quem configurou a opcao sem o mod fica como esta.
++        if (CVarGetInteger(CVAR_SETTING("MouseMod.FirstRunDefaultsApplied"), 0) != 0) {
++            CVarSetInteger(CVAR_SETTING("CustomOcarina.Enabled"), 0);
++        }
++        CVarSetInteger(CVAR_SETTING("MouseMod.OcarinaStandardApplied"), 1);
++        Ship::Context::GetRawInstance()->GetWindow()->GetGui()->SaveConsoleVariablesNextFrame();
++    }
++    // Mira com o analogico direito e movimento em primeira pessoa: ligados uma vez, respeitando mudancas posteriores.
++    if (CVarGetInteger(CVAR_SETTING("MouseMod.AimMoveDefaultsApplied"), 0) == 0) {
++        CVarSetInteger(CVAR_SETTING("Controls.RightStickAim"), 1);
++        CVarSetInteger(CVAR_SETTING("MoveInFirstPerson"), 1);
++        CVarSetInteger(CVAR_SETTING("MouseMod.AimMoveDefaultsApplied"), 1);
++        Ship::Context::GetRawInstance()->GetWindow()->GetGui()->SaveConsoleVariablesNextFrame();
++    }
 +    if (CVarGetInteger(CVAR_SETTING("MouseMod.FirstRunDefaultsApplied"), 0) == 0) {
 +        CVarSetInteger(CVAR_SETTING("Controls.InvertAimingXAxis"), 0);
 +        CVarSetInteger(CVAR_SETTING("Controls.InvertAimingYAxis"), 0);
@@ -1914,7 +2037,6 @@ index 9cadf0a8..25f3397a 100644
 +        CVarSetInteger(CVAR_SETTING("Controls.InvertShieldAimingYAxis"), 0);
 +        CVarSetInteger(CVAR_SETTING("Controls.InvertZAimingYAxis"), 0);
 +        CVarSetInteger(CVAR_SETTING("DisableFirstPersonAutoCenterView"), 1);
-+        CVarSetInteger(CVAR_SETTING("CustomOcarina.Enabled"), 1);
 +        CVarSetInteger(CVAR_SETTING("MouseMod.FirstRunDefaultsApplied"), 1);
 +        Ship::Context::GetRawInstance()->GetWindow()->GetGui()->SaveConsoleVariablesNextFrame();
 +    }
@@ -1933,10 +2055,10 @@ index 9cadf0a8..25f3397a 100644
  static RegisterShipInitFunc registerFirstPerson(Mouse_RegisterHandleFirstPerson, { CVAR_ENABLE_MOUSE_NAME });
  static RegisterShipInitFunc registerQuickspinCount(Mouse_RegisterUpdateQuickspinCount, { CVAR_ENABLE_MOUSE_NAME });
 diff --git a/soh/soh/Enhancements/controls/Mouse.h b/soh/soh/Enhancements/controls/Mouse.h
-index c2536018..1c602639 100644
+index c2536018..27711342 100644
 --- a/soh/soh/Enhancements/controls/Mouse.h
 +++ b/soh/soh/Enhancements/controls/Mouse.h
-@@ -11,6 +11,28 @@ struct Player;
+@@ -11,6 +11,31 @@ struct Player;
  extern "C" {
  #endif
  void Mouse_UpdateAll();
@@ -1957,6 +2079,9 @@ index c2536018..1c602639 100644
 +int Mouse_GetOcarinaPitchState(void);  // +1 sustenido, 0 natural, -1 bemol
 +int Mouse_IsOcarinaPitchActive(void);  // 1 enquanto toca a ocarina com controles customizados e mouse
 +unsigned int Mouse_GetOcarinaPitchButtons(void); // BTN_CUSTOM_OCARINA_PITCH_UP/DOWN pelo arrasto do mouse
++int Mouse_ShouldBlockRoll(void);                         // F (Chat) nao rola, salvo com a opcao ligada
++char Mouse_GetChatKeyChar(void);                        // letra/numero da tecla do botao Chat; 0 se nao houver
++int Mouse_ApplyOcarinaInput(unsigned int* buttons);   // teclas da ocarina; 1 = ignorar o analogico
 +void Mouse_ApplyVirtualInput(void* input); // Input*
 +void Mouse_QueueButton(unsigned short mask); // botao virtual aplicado no proximo Play_Update
 +void MouseMod_ClearElements(void);
@@ -2049,7 +2174,7 @@ index 00000000..88d23657
 +
 +#endif // MOUSE_MOD_H
 diff --git a/soh/soh/Enhancements/controls/SohInputEditorWindow.cpp b/soh/soh/Enhancements/controls/SohInputEditorWindow.cpp
-index c02f310e..f0461cc5 100644
+index c02f310e..936dd0bb 100644
 --- a/soh/soh/Enhancements/controls/SohInputEditorWindow.cpp
 +++ b/soh/soh/Enhancements/controls/SohInputEditorWindow.cpp
 @@ -18,7 +18,7 @@ using namespace UIWidgets;
@@ -2096,7 +2221,7 @@ index c02f310e..f0461cc5 100644
  
      Ship::GuiWindow::BeginGroupPanel("Aiming/First-Person Camera", ImGui::GetContentRegionAvail());
      CVarCheckbox("Right Stick Aiming", CVAR_SETTING("Controls.RightStickAim"),
-@@ -1410,6 +1413,15 @@ void SohInputEditorWindow::DrawCameraControlPanel() {
+@@ -1410,6 +1413,20 @@ void SohInputEditorWindow::DrawCameraControlPanel() {
                   CheckboxOptions()
                       .Color(THEME_COLOR)
                       .Tooltip("Prevents the C-Up view from auto-centering, allowing for Gyro Aiming"));
@@ -2109,10 +2234,15 @@ index c02f310e..f0461cc5 100644
 +                      .ShowButtons(true)
 +                      .Tooltip("How easily dragging the mouse while Z-targeting switches to another target.\n"
 +                               "Lower values need a longer drag; higher values switch with a shorter drag."));
++    CVarCheckbox("Chat Key (F) Can Roll", CVAR_SETTING("MouseMod.ChatKeyRolls"),
++                 CheckboxOptions()
++                     .Color(THEME_COLOR)
++                     .Tooltip("Off: the Chat key (F) does everything the A button does (talk, open, put away, dive...)\n"
++                              "except rolling. On: it rolls too, like the A button."));
      if (CVarCheckbox("Enable Custom Aiming/First-Person sensitivity",
                       CVAR_SETTING("FirstPersonCameraSensitivity.Enabled"), CheckboxOptions().Color(THEME_COLOR))) {
          if (!CVarGetInteger(CVAR_SETTING("FirstPersonCameraSensitivity.Enabled"), 0)) {
-@@ -1870,6 +1882,7 @@ void RegisterInputEditorWidgets() {
+@@ -1870,6 +1887,7 @@ void RegisterInputEditorWidgets() {
      freeLook.CVar(CVAR_SETTING("FreeLook.Enabled"))
          .Options(
              CheckboxOptions()
@@ -2120,7 +2250,7 @@ index c02f310e..f0461cc5 100644
                  .Color(THEME_COLOR)
                  .Tooltip(
                      "Enables free look camera control\nNote: You must remap C buttons off of the right stick in the "
-@@ -1878,37 +1891,40 @@ void RegisterInputEditorWidgets() {
+@@ -1878,37 +1896,40 @@ void RegisterInputEditorWidgets() {
                      "Scene reload may be necessary to enable."));
      SohGui::mSohMenu->AddSearchWidget({ freeLook, "Settings", "Controls", "Camera Controls" });
  
@@ -2209,10 +2339,10 @@ index fb5d0cb3..6e2a701d 100644
          titleContext->addAlpha = std::max<int16_t>((255 - titleContext->coverAlpha) / 5, 1);
 diff --git a/soh/soh/Enhancements/dev-bridge/DevBridge.cpp b/soh/soh/Enhancements/dev-bridge/DevBridge.cpp
 new file mode 100644
-index 00000000..1644f021
+index 00000000..263a66e1
 --- /dev/null
 +++ b/soh/soh/Enhancements/dev-bridge/DevBridge.cpp
-@@ -0,0 +1,932 @@
+@@ -0,0 +1,936 @@
 +// DEV-ONLY inspection bridge. The whole translation unit is empty unless SOH_DEV_BRIDGE is defined.
 +#ifdef SOH_DEV_BRIDGE
 +#include "DevBridge.h"
@@ -2349,6 +2479,8 @@ index 00000000..1644f021
 +    r["linkAgeOnLoad"] = play->linkAgeOnLoad;
 +    r["cutsceneState"] = play->csCtx.state;
 +    r["pauseState"] = play->pauseCtx.state;
++    r["pauseCursorSpecialPos"] = play->pauseCtx.cursorSpecialPos;
++    r["pausePageIndex"] = play->pauseCtx.pageIndex;
 +    r["skyboxId"] = play->skyboxId;
 +
 +    Player* player = GET_PLAYER(play);
@@ -2363,6 +2495,8 @@ index 00000000..1644f021
 +                        { "focusRot", V3s(player->actor.focus.rot) },
 +                        { "stateFlags1", player->stateFlags1 },
 +                        { "meleeWeaponState", player->meleeWeaponState },
++                        { "heldItemAction", player->heldItemAction },
++                        { "rolls", gSaveContext.ship.stats.count[COUNT_ROLLS] },
 +                        { "meleeWeaponAnimation", player->meleeWeaponAnimation } };
 +    } else {
 +        r["player"] = nullptr;
@@ -3198,7 +3332,7 @@ index abd40dd4..a107a314 100644
  #define M_PIf 3.14159265358979323846f
  #define M_PI_2f 1.57079632679489661923f // pi/2
 diff --git a/soh/src/code/code_800EC960.c b/soh/src/code/code_800EC960.c
-index 39d45785..cffd5f0d 100644
+index 39d45785..d7864647 100644
 --- a/soh/src/code/code_800EC960.c
 +++ b/soh/src/code/code_800EC960.c
 @@ -2,6 +2,7 @@
@@ -3209,11 +3343,20 @@ index 39d45785..cffd5f0d 100644
  #include "soh/Enhancements/audio/AudioEditor.h"
  #include "soh/Enhancements/game-interactor/GameInteractor.h"
  #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
-@@ -1309,6 +1310,7 @@ void Audio_GetOcaInput(void) {
+@@ -1309,6 +1310,16 @@ void Audio_GetOcaInput(void) {
      sPrevOcarinaBtnPress = sp18;
      sCurOcaStick.x = input->rel.stick_x;
      sCurOcaStick.y = input->rel.stick_y;
 +    sCurOcarinaBtnPress |= Mouse_GetOcarinaPitchButtons(); // pitch por arrasto do mouse (ocarina customizada)
++    {
++        // teclado/mouse: teclas de nota viram C/A e nao dobram o tom pelo analogico
++        unsigned int mouseModButtons = sCurOcarinaBtnPress;
++        if (Mouse_ApplyOcarinaInput(&mouseModButtons)) {
++            sCurOcaStick.x = 0;
++            sCurOcaStick.y = 0;
++        }
++        sCurOcarinaBtnPress = mouseModButtons;
++    }
      s8 rstick_x = input->cur.right_stick_x;
      s8 rstick_y = input->cur.right_stick_y;
      const s8 sensitivity = 64;
@@ -3269,7 +3412,7 @@ index 7c85204d..35d41ece 100644
  
  /**
 diff --git a/soh/src/code/z_message_PAL.c b/soh/src/code/z_message_PAL.c
-index 57e44267..c0356e0e 100644
+index 57e44267..aa539590 100644
 --- a/soh/src/code/z_message_PAL.c
 +++ b/soh/src/code/z_message_PAL.c
 @@ -14,6 +14,7 @@
@@ -3441,6 +3584,22 @@ index 57e44267..c0356e0e 100644
  u8 Message_ShouldAdvance(PlayState* play) {
      Input* input = &play->state.input[0];
  
+@@ -2710,6 +2865,15 @@ void Message_Decode(PlayState* play) {
+             } else if (temp_s2 == MESSAGE_THREE_CHOICE) {
+                 msgCtx->choiceNum = 3;
+             } else if (temp_s2 != ' ') {
++                // Tutorial de mira ("fale comigo usando o A"): no teclado/mouse quem fala e a tecla do botao Chat, nao o
++                // clique esquerdo (que ataca). Mostra a letra da tecla no lugar do icone de A.
++                if (msgCtx->textId == 0x218 && temp_s2 == 0x9F &&
++                    Mouse_GetLastInputDevice() != MOUSE_INPUT_DEVICE_GAMEPAD) {
++                    const char chatKey = Mouse_GetChatKeyChar();
++                    if (chatKey != 0) {
++                        temp_s2 = msgCtx->msgBufDecoded[decodedBufPos] = chatKey;
++                    }
++                }
+                 Font_LoadChar(font, temp_s2 - ' ', charTexIdx);
+                 charTexIdx += FONT_CHAR_TEX_SIZE;
+             }
 diff --git a/soh/src/code/z_parameter.c b/soh/src/code/z_parameter.c
 index 1ced8f72..5aefe041 100644
 --- a/soh/src/code/z_parameter.c
@@ -3802,6 +3961,40 @@ index 1d3a9a4f..da7f18c7 100644
      EnOssan_UpdateItemSelectedProperty(this);
      EnOssan_UpdateStickDirectionPromptAnim(this);
      EnOssan_UpdateCursorAnim(this);
+diff --git a/soh/src/overlays/actors/ovl_player_actor/z_player.c b/soh/src/overlays/actors/ovl_player_actor/z_player.c
+index 8a079335..19725571 100644
+--- a/soh/src/overlays/actors/ovl_player_actor/z_player.c
++++ b/soh/src/overlays/actors/ovl_player_actor/z_player.c
+@@ -21,6 +21,7 @@
+ #include "objects/gameplay_keep/gameplay_keep.h"
+ #include "objects/object_link_child/object_link_child.h"
+ #include <soh/Enhancements/custom-message/CustomMessageTypes.h>
++#include "soh/Enhancements/controls/Mouse.h"
+ #include "soh/Enhancements/item-tables/ItemTableTypes.h"
+ #include "soh/Enhancements/game-interactor/GameInteractor.h"
+ #include "soh/Enhancements/randomizer/randomizer_entrance.h"
+@@ -6351,8 +6352,10 @@ s32 Player_ActionHandler_10(Player* this, PlayState* play) {
+                 } else {
+                     if ((Player_GetMeleeWeaponHeld(this) != 0) && Player_CanUpdateItems(this)) {
+                         func_8083BA90(play, this, PLAYER_MWA_JUMPSLASH_START, 5.0f, 5.0f);
+-                    } else {
++                    } else if (!Mouse_ShouldBlockRoll()) {
+                         Player_SetupRoll(this, play);
++                    } else {
++                        return 0; // F nao rola: deixa os outros usos do A (guardar etc.) agirem
+                     }
+                 }
+ 
+@@ -6446,7 +6449,8 @@ void func_8083C148(Player* this, PlayState* play) {
+ s32 Player_ActionHandler_Roll(Player* this, PlayState* play) {
+     if (!Player_UpdateHostileLockOn(this) && !sUpperBodyIsBusy && !(this->stateFlags1 & PLAYER_STATE1_ON_HORSE) &&
+         CHECK_BTN_ALL(sControlInput->press.button, BTN_A)) {
+-        if (Player_TryRoll(this, play)) {
++        // O bloqueio do F vale so para o jogador (o Dark Link usa este mesmo codigo com entrada propria)
++        if (!(this->actor.category == ACTORCAT_PLAYER && Mouse_ShouldBlockRoll()) && Player_TryRoll(this, play)) {
+             return true;
+         } else if ((this->putAwayCooldownTimer == 0) && (this->heldItemAction >= PLAYER_IA_SWORD_MASTER)) {
+             Player_UseItem(play, this, ITEM_NONE);
 diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c
 index c8cd4703..256b3110 100644
 --- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c
@@ -4102,7 +4295,7 @@ index fe8c33fa..370f1738 100644
  
      if (((this->buttonIndex != FS_BTN_CONFIRM_YES) && CHECK_BTN_ANY(input->press.button, BTN_A | BTN_START)) ||
 diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
-index 6d1e1d57..5798d88a 100644
+index 6d1e1d57..88c08205 100644
 --- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
 +++ b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_NES.c
 @@ -5,6 +5,7 @@
@@ -4228,7 +4421,7 @@ index 6d1e1d57..5798d88a 100644
  
      gDPPipeSync(POLY_OPA_DISP++);
  
-@@ -528,13 +582,98 @@ void FileChoose_DrawNameEntryNES(GameState* thisx) {
+@@ -528,13 +582,111 @@ void FileChoose_DrawNameEntryNES(GameState* thisx) {
      gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, 255);
  
      if (this->configMode == CM_NAME_ENTRY) {
@@ -4259,8 +4452,14 @@ index 6d1e1d57..5798d88a 100644
 +                    MouseMod_AddElement(row * 13 + col, left, top, left + 16.0f, top - 16.0f);
 +                }
 +            }
-+            const int hit = MouseMod_HitTest(mouseX, mouseY);
-+            if (hideKeyboardGrid && hit < 0 && Mouse_GetLastInputDevice() == MOUSE_INPUT_DEVICE_MOUSE &&
++            // O ponteiro so mexe no cursor quando se move ou clica: parado sobre um botao, nao desfaz o Enter nem o
++            // direcional (o segundo Enter precisa encontrar o cursor ainda em END).
++            static float sNameLastX = 1000.0f, sNameLastY = 1000.0f;
++            const bool mouseMoved = mouseClick || mouseX != sNameLastX || mouseY != sNameLastY;
++            sNameLastX = mouseX;
++            sNameLastY = mouseY;
++            const int hit = mouseMoved ? MouseMod_HitTest(mouseX, mouseY) : -1;
++            if (mouseMoved && hideKeyboardGrid && hit < 0 && Mouse_GetLastInputDevice() == MOUSE_INPUT_DEVICE_MOUSE &&
 +                (this->kbdButton == FS_KBD_BTN_BACKSPACE || this->kbdButton == FS_KBD_BTN_END)) {
 +                // mouse saiu dos botoes apagar/END: tira o destaque
 +                this->kbdX = 6;
@@ -4290,7 +4489,14 @@ index 6d1e1d57..5798d88a 100644
 +        {
 +            const int typed = Mouse_GetTypedCharacter();
 +            if (typed == 13) {
-+                input->press.button |= BTN_START;
++                if (this->kbdY == 5 && this->kbdX == FS_KBD_BTN_END) {
++                    // segundo Enter, com o cursor ja em END: confirma
++                    this->kbdButton = FS_KBD_BTN_END;
++                    input->press.button &= ~(BTN_START | BTN_B);
++                    input->press.button |= BTN_A;
++                } else {
++                    input->press.button |= BTN_START;
++                }
 +            } else if (typed == 8) {
 +                keyboardBackspace = true;
 +            } else {
@@ -4329,7 +4535,7 @@ index 6d1e1d57..5798d88a 100644
                  for (i = this->newFileNameCharCount; i < 7; i++) {
                      filename[i] = filename[i + 1];
                  }
-@@ -567,7 +706,7 @@ void FileChoose_DrawNameEntryNES(GameState* thisx) {
+@@ -567,7 +719,7 @@ void FileChoose_DrawNameEntryNES(GameState* thisx) {
          } else {
              if (this->charPage < 3) {
                  if (this->kbdY != 5) {
@@ -4338,7 +4544,7 @@ index 6d1e1d57..5798d88a 100644
  
                      if (this->charPage == 0) {
                          gSPVertex(POLY_OPA_DISP++, &this->keyboardVtx[(this->charIndex * 4)], 4, 0);
-@@ -991,12 +1130,59 @@ void FileChoose_StartOptionsNES(GameState* thisx) {
+@@ -991,12 +1143,59 @@ void FileChoose_StartOptionsNES(GameState* thisx) {
  }
  
  static u8 sSelectedSetting;
@@ -4398,7 +4604,7 @@ index 6d1e1d57..5798d88a 100644
  
      if (CHECK_BTN_ALL(input->press.button, BTN_B)) {
          Audio_PlaySoundGeneral(NA_SE_SY_FSEL_DECIDE_L, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
-@@ -1004,6 +1190,7 @@ void FileChoose_UpdateOptionsMenuNES(GameState* thisx) {
+@@ -1004,6 +1203,7 @@ void FileChoose_UpdateOptionsMenuNES(GameState* thisx) {
          this->prevConfigMode = this->configMode;
          this->configMode = CM_OPTIONS_TO_MAIN;
          sLastOptionButtonIndex = -1;
@@ -4406,7 +4612,7 @@ index 6d1e1d57..5798d88a 100644
          // sramCtx->readBuff[0] = gSaveContext.audioSetting;
          // sramCtx->readBuff[1] = gSaveContext.zTargetSetting;
          // osSyncPrintf("ＳＡＶＥ");
-@@ -1195,7 +1382,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
+@@ -1195,7 +1395,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
  
      for (i = 0, vtx = 0; i < 4; i++, vtx += 4) {
          gDPPipeSync(POLY_OPA_DISP++);
@@ -4419,7 +4625,7 @@ index 6d1e1d57..5798d88a 100644
              if (sSelectedSetting == FS_SETTING_AUDIO) {
                  gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cursorPrimRed, cursorPrimGreen, cursorPrimBlue,
                                  this->titleAlpha[0]);
-@@ -1223,7 +1414,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
+@@ -1223,7 +1427,11 @@ void FileChoose_DrawOptionsImplNES(GameState* thisx) {
      for (; i < 6; i++, vtx += 4) {
          gDPPipeSync(POLY_OPA_DISP++);
  
@@ -4433,7 +4639,7 @@ index 6d1e1d57..5798d88a 100644
                  gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cursorPrimRed, cursorPrimGreen, cursorPrimBlue,
                                  this->titleAlpha[0]);
 diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_PAL.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_PAL.c
-index d82ec384..97f73c18 100644
+index d82ec384..53ca8e75 100644
 --- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_PAL.c
 +++ b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_PAL.c
 @@ -6,6 +6,7 @@
@@ -4444,15 +4650,16 @@ index d82ec384..97f73c18 100644
  
  static s16 D_808124C0[] = {
      0x0002, 0x0003, 0x0002, 0x0002, 0x0002, 0x0002, 0x0002, 0x0002, 0x0002, 0x0002, 0x0001, 0x0002, 0x0000, 0x0001,
-@@ -272,6 +273,7 @@ void FileChoose_DrawNameEntry(GameState* thisx) {
+@@ -272,6 +273,8 @@ void FileChoose_DrawNameEntry(GameState* thisx) {
      s16 tmp;
      u16 dayTime;
      s16 validName;
 +    bool keyboardBackspace = false;
++    bool keyboardEnter = false;
      char* filename = Save_GetSaveMetaInfo(this->buttonIndex)->playerName;
      Color_RGB8 Background_Color = { this->windowColor[0], this->windowColor[1], this->windowColor[2] };
  
-@@ -355,14 +357,84 @@ void FileChoose_DrawNameEntry(GameState* thisx) {
+@@ -355,14 +358,101 @@ void FileChoose_DrawNameEntry(GameState* thisx) {
      gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, 255);
  
      if (this->configMode == CM_NAME_ENTRY) {
@@ -4464,7 +4671,7 @@ index d82ec384..97f73c18 100644
 +                input->press.button = 0;
 +            }
 +            if (typed == 13) {
-+                input->press.button |= BTN_START;
++                keyboardEnter = true; // decidido depois do hover do mouse
 +            } else if (typed == 8) {
 +                keyboardBackspace = true;
 +            } else {
@@ -4509,7 +4716,13 @@ index d82ec384..97f73c18 100644
 +                    MouseMod_AddElement(row * 13 + col, left, top, left + 16.0f, top - 16.0f);
 +                }
 +            }
-+            const int hit = MouseMod_HitTest(mouseX, mouseY);
++            // O ponteiro so mexe no cursor quando se move ou clica: parado sobre um botao, nao desfaz o Enter nem o
++            // direcional (o segundo Enter precisa encontrar o cursor ainda em END).
++            static float sNameLastX = 1000.0f, sNameLastY = 1000.0f;
++            const bool mouseMoved = mouseClick || mouseX != sNameLastX || mouseY != sNameLastY;
++            sNameLastX = mouseX;
++            sNameLastY = mouseY;
++            const int hit = mouseMoved ? MouseMod_HitTest(mouseX, mouseY) : -1;
 +            if (hit == NAME_HIT_BACKSPACE || hit == NAME_HIT_END) {
 +                this->kbdY = 5;
 +                this->kbdX = hit == NAME_HIT_BACKSPACE ? FS_KBD_BTN_BACKSPACE : FS_KBD_BTN_END;
@@ -4524,6 +4737,17 @@ index d82ec384..97f73c18 100644
 +                if (mouseClick) input->press.button |= BTN_A;
 +            }
 +        }
++        if (keyboardEnter) {
++            if (this->kbdY == 5 && this->kbdX == FS_KBD_BTN_END) {
++                // segundo Enter, com o cursor ja em END: confirma
++                this->kbdButton = FS_KBD_BTN_END;
++                input->press.button &= ~(BTN_START | BTN_B);
++                input->press.button |= BTN_A;
++            } else {
++                input->press.button |= BTN_START;
++            }
++        }
++
          if (CHECK_BTN_ALL(input->press.button, BTN_START)) {
              Audio_PlaySoundGeneral(NA_SE_SY_FSEL_DECIDE_L, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
                                     &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
@@ -4822,7 +5046,7 @@ index 5b5665da..7fd4ceb2 100644
              if ((!mirroredWorld &&
                   ((pauseCtx->stickRelX > 30) || (dpad && CHECK_BTN_ALL(input->press.button, BTN_DRIGHT)))) ||
 diff --git a/soh/src/overlays/misc/ovl_kaleido_scope/z_kaleido_scope_PAL.c b/soh/src/overlays/misc/ovl_kaleido_scope/z_kaleido_scope_PAL.c
-index 4d48d3bc..22732a7c 100644
+index 4d48d3bc..174898db 100644
 --- a/soh/src/overlays/misc/ovl_kaleido_scope/z_kaleido_scope_PAL.c
 +++ b/soh/src/overlays/misc/ovl_kaleido_scope/z_kaleido_scope_PAL.c
 @@ -23,6 +23,7 @@
@@ -4860,7 +5084,7 @@ index 4d48d3bc..22732a7c 100644
                                      G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, 4, 4, G_TX_NOLOD,
                                      G_TX_NOLOD);
                  gSP1Quadrangle(POLY_OPA_DISP++, 0, 2, 3, 1, 0);
-@@ -3828,6 +3829,284 @@ void KaleidoScope_UpdateDungeonMap(PlayState* play) {
+@@ -3828,6 +3829,304 @@ void KaleidoScope_UpdateDungeonMap(PlayState* play) {
      }
  }
  
@@ -5109,7 +5333,27 @@ index 4d48d3bc..22732a7c 100644
 +            pauseCtx->cursorSpecialPos = PAUSE_CURSOR_PAGE_RIGHT;
 +        } else if (pauseCtx->cursorSpecialPos == PAUSE_CURSOR_PAGE_LEFT ||
 +                   pauseCtx->cursorSpecialPos == PAUSE_CURSOR_PAGE_RIGHT) {
-+            pauseCtx->cursorSpecialPos = 0;
++            // Pagina de itens: so volta se o cursor tiver onde pousar. Sem isso o jogo procura um item, nao acha e joga o
++            // cursor de volta para o botao de pagina com som, a cada movimento do mouse (inventario vazio).
++            if (pauseCtx->pageIndex != PAUSE_ITEM) {
++                pauseCtx->cursorSpecialPos = 0;
++            } else {
++                const int anyCursor = CVarGetInteger(CVAR_ENHANCEMENT("PauseAnyCursor"), 0);
++                const bool emptyOk = anyCursor == PAUSE_ANY_CURSOR_ALWAYS_ON ||
++                                     (anyCursor == PAUSE_ANY_CURSOR_RANDO_ONLY && IS_RANDO);
++                int slot = pauseCtx->cursorPoint[PAUSE_ITEM];
++                for (int i = 0; i < 24 && !emptyOk && gSaveContext.inventory.items[slot] == ITEM_NONE; i++) {
++                    slot = (slot + 1) % 24;
++                }
++                if (emptyOk || gSaveContext.inventory.items[slot] != ITEM_NONE) {
++                    pauseCtx->cursorPoint[PAUSE_ITEM] = slot;
++                    pauseCtx->cursorSlot[PAUSE_ITEM] = slot;
++                    pauseCtx->cursorX[PAUSE_ITEM] = slot % 6;
++                    pauseCtx->cursorY[PAUSE_ITEM] = slot / 6;
++                    pauseCtx->cursorItem[PAUSE_ITEM] = gSaveContext.inventory.items[slot];
++                    pauseCtx->cursorSpecialPos = 0;
++                }
++            }
 +        }
 +    }
 +
@@ -5131,7 +5375,7 @@ index 4d48d3bc..22732a7c 100644
 +        }
 +    }
 +    if (back) {
-+        Mouse_QueueButton(BTN_B);
++        Mouse_QueueButton(BTN_START); // botao direito fecha a pausa; salvar fica no botao "Save" (clique ou tecla B)
 +    }
 +    if (pageKeysOk && !gKaleidoItemDragActive) {
 +        if (wheel > 0.0f) {
@@ -5145,7 +5389,7 @@ index 4d48d3bc..22732a7c 100644
  void KaleidoScope_Update(PlayState* play) {
      static s16 D_8082B258 = 0;
      static s16 D_8082B25C = 10;
-@@ -3848,6 +4127,12 @@ void KaleidoScope_Update(PlayState* play) {
+@@ -3848,6 +4147,12 @@ void KaleidoScope_Update(PlayState* play) {
      s16 stepA;
      s32 pad;
  

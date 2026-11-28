@@ -62,11 +62,15 @@ não contém nenhum código da ponte (verificado nos binários). **Nunca distrib
 
 Controles:
 
-- **Mouse:** esquerdo = confirmar (menus) / ataque B (jogo); direito = voltar (menus) / defender R (jogo); roda troca a
-  página da pausa. `gSettings.MouseMod.GameplayButtons = 0` desliga os botões de jogo.
+- **Mouse:** esquerdo = confirmar (menus) / ataque B (jogo); direito = voltar (menus; na pausa fecha o menu) / defender R
+  (jogo); roda troca a página da pausa. `gSettings.MouseMod.GameplayButtons = 0` desliga os botões de jogo.
+- **Ocarina:** W/A/S/D = C cima/esquerda/baixo/direita; **Q** ou botão esquerdo = A; botão direito para de tocar. Quem
+  preferir o modo antigo (com *pitch* pelo mouse) liga *Customize Ocarina Controls*. As teclas das notas são trocadas nas
+  linhas de notas do editor de controles, que só ficam editáveis com essa opção ligada.
 - **Teclado:** **F** (botão novo **Chat**), **X** ou **Ctrl** = interagir (A). O D-pad esquerdo do teclado passa a ser **V**
   (migração única `InteractKeyMigrated3`; só altera perfis que ainda usam os padrões antigos; se o F já estiver em outro
-  botão, o Chat fica sem tecla e o usuário escolhe no editor de controles).
+  botão, o Chat fica sem tecla e o usuário escolhe no editor de controles). O **F não rola**; a opção *Chat Key (F) Can
+  Roll* liga a rolagem.
 - **Controle:** inalterado. As dicas do rodapé trocam entre mouse e controle conforme o último dispositivo usado.
 
 ## Textura de ícones (`pack/`)
@@ -74,6 +78,12 @@ Controles:
 `pack/VanillaMouseButtonPrompts.o2r` repete as 4 texturas de mouse que já estão no `soh.o2r` do build. Serve só como
 exemplo/ponto de partida para tradutores sobrescreverem os ícones (caminho `alt/textures/...`). Com um `soh.o2r` **antigo**
 (sem as texturas) mais o pack, a faixa do File Select apareceu corrompida; use o `soh.o2r` gerado pelo build.
+
+### Ícones em HD (opcional)
+
+Copie **um** destes para a pasta `mods` do jogo: `pack/VanillaMouseHD.o2r` (faixa "Decide / Cancel") ou
+`pack/VanillaMouseHD-PtBr.o2r` (faixa "Decidir / Cancelar"). Para desativar, tire o arquivo ou desligue no Mod Menu.
+São gerados por `scripts/make-mouse-hd-pack.py`.
 
 ## Limitações conhecidas
 

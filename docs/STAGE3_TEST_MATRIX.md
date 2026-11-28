@@ -159,3 +159,15 @@ Kokiri, Bazar do Mercado e Poção do Mercado 10/10; Goron 10/10; Zora 10/10; Bo
 | Pausa, incluindo Return: 4:3, ultrawide, 21:9 forçado, *pixel perfect* | ponte dev | 5/5 em cada |
 | Itens da pausa e loja Kokiri: ultrawide, 21:9 forçado, *pixel perfect* | ponte dev | 4/4 e 10/10 |
 | Escudo e giro com mouse físico capturado | físico | pendente |
+
+### Versão 0.4.0 (2026-11-28, ponte dev e teclas enviadas à janela)
+| Teste | Resultado |
+|---|---|
+| Ocarina: Zelda, Epona, Saria (WASD); Minueto com Q e com botão esquerdo; direito sai e não confirma escolha | 6/6 |
+| Ocarina com mouse ao aprender música, sapos, jogo da memória, espantalho | não testado |
+| Pausa, itens vazios: cursor fica no botão de página (sem repetir); com itens, volta ao item; direito fecha | 4/4 e 4/4 |
+| Nome: "ab" + Enter + Enter cria o arquivo | OK (NTSC; PAL não testada) |
+| Texto 0x218 mostra "F" | OK (inglês) |
+| F correndo não rola, A rola, F guarda a espada; com a opção ligada F rola | 3/3 em cada |
+| Right Stick Aiming e mover em primeira pessoa ligados ao instalar | OK |
+| Pack HD: faixa do File Select | OK (PtBr); ícones da pausa e do diálogo em HD não conferidos no jogo |
