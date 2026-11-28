@@ -2,6 +2,12 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.3.1 — 2026-11-27
+- **Novo:** faixa de dicas do mouse no File Select em alemão, francês e japonês (antes caía no inglês). Escolhida pelo idioma do jogo;
+  sem a imagem do idioma usa a inglesa. Imagens geradas por `scripts/make-mouse-hint-strips.py`. Só o inglês foi visto no jogo.
+- **Novo:** tela de nome da versão PAL (`z_file_nameset_PAL.c`) com cliques (teclas, Backspace, END, botão direito = voltar) e digitação
+  física, como na NTSC. Compila; **não testado** por falta de ROM PAL.
+
 ## 0.3.0 — 2026-11-22/23 (Etapa 3, versão de teste)
 - **Corrigido:** tecla F / botão **Chat** não iniciava conversa. `padmgr.c` calcula o "aperto" (`press`) com `(u16)` e descarta o bit
   `0x01000000`; a borda do Chat agora é derivada de `cur` (`Mouse_ApplyVirtualInput`). Verificado com a tecla física no Kokiri.

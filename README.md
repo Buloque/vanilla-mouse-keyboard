@@ -15,7 +15,7 @@ O mod é um conjunto de alterações **no código-fonte do jogo**, entregue como
 | `patches/0002-vanilla-mouse-keyboard-libultraship.patch` | submódulo `libultraship`, commit `62e973a` |
 | `patches/BASE.json` | commits-base e número de arquivos |
 
-`src/` é um espelho legível dos arquivos alterados (34 arquivos); **a fonte da verdade para aplicar são os patches**.
+`src/` é um espelho legível dos arquivos alterados (38 arquivos); **a fonte da verdade para aplicar são os patches**.
 Ele não substitui o código do jogo: o jogo em si não faz parte deste repositório.
 
 ## Aplicar
@@ -76,8 +76,8 @@ exemplo/ponto de partida para tradutores sobrescreverem os ícones (caminho `alt
 
 ## Limitações conhecidas
 
-- Faixa de dicas do File Select só existe em inglês (outros idiomas mostram a faixa em inglês); o título `CLICK TO START` é desenhado no código.
-- Tela de nome da versão PAL (`z_file_nameset_PAL.c`) não tem digitação nem cliques; só NTSC/JPN foram portadas.
+- Faixa de dicas do File Select tem versões em inglês, alemão, francês e japonês (as três últimas geradas por `scripts/make-mouse-hint-strips.py`, textos escolhidos pelo autor do mod; **não verificadas no jogo**, pois exigem ROM PAL). O título `CLICK TO START` é desenhado no código.
+- Tela de nome da versão PAL (`z_file_nameset_PAL.c`): cliques nas teclas/Backspace/END e digitação física portados, mas **não testados** (sem ROM PAL no ambiente); não tem o modo compacto da NTSC (a grade de letras fica sempre visível).
 - Não verificado por pessoa: som de ouvido, controle físico, Boss Rush com luta real, 20 min de jogo normal.
   Detalhes e estado de cada item em [`docs/STAGE3_TEST_MATRIX.md`](docs/STAGE3_TEST_MATRIX.md).
 - Nenhuma equivalência visual com o jogo original foi declarada sem análise das capturas.

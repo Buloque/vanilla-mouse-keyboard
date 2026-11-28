@@ -141,11 +141,163 @@ sMOUNINNLV>01Fl4y&Xfm;M2r^0Q*LC?}fFKf&c&j07*qoM6N<$f+!H-OaK4?
 literal 0
 HcmV?d00001
 
+diff --git a/soh/assets/custom/textures/title_static/gFileSelControlsMouseFRATex.ia8.png b/soh/assets/custom/textures/title_static/gFileSelControlsMouseFRATex.ia8.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..c195856442d0329623a0c7434eacb68d611492e3
+GIT binary patch
+literal 1877
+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
+P00000NkvXXu0mjf!9j_}
+
+literal 0
+HcmV?d00001
+
+diff --git a/soh/assets/custom/textures/title_static/gFileSelControlsMouseGERTex.ia8.png b/soh/assets/custom/textures/title_static/gFileSelControlsMouseGERTex.ia8.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..f65b002527246e388a4207af4f18907b1d8875aa
+GIT binary patch
+literal 2091
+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
+V_*(p=B%%NS002ovPDHLkV1k<Q5XArh
+
+literal 0
+HcmV?d00001
+
+diff --git a/soh/assets/custom/textures/title_static/gFileSelControlsMouseJPNTex.ia8.png b/soh/assets/custom/textures/title_static/gFileSelControlsMouseJPNTex.ia8.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..affc83c4eaf2ab278fa721f3d30fab0ebcf37009
+GIT binary patch
+literal 2428
+zcmV-?34`{DP)<h;3K|Lk000e1NJLTq007_s000mO1^@s655IHx000R?Nkl<Zc%1E8
+zYm8M_75>(J&z&bsXNH+%3QZJwSOUW<2JH|;EH*0AsXPP*tx3lpL|Pkch)sQ^H8u4S
+zQd1I;s+g#)2I2!@(oqs2K4|$tRj5?KPJrPt!@#|Fn8&%>e5dPNcQ@w_q@l`X_>!Hu
+zv(G-~?C+el_WIV^2Pl0+_3yg@`~bk2L?V$dD=W*FmzU=wk;nxAzW^}T8DH`|$&Wmf
+z$z)zcZWW$m3WCx`1VA3ZJ<(|Ng;}#^)z6$c6ScLq$mMbv8XEEkojiFGU0q$-p`oGA
+z0Qi}8UVys+Yyt2`08apj12_y|0)XEESPo#s8lTYfs{kC*ar*$YS@RltCwPj;3$3lK
+z^^+%0hKL{*i=m>T0{#8{ICA6&4jnp_9UL4i#*?T~PBQ?U0<Z|cKW^Y$Z)1#r#wE#Q
+z@~&7c*1vrDa<gmKuHmz1&*pQvoY}BpgPAmGl9@JbnrUxuAL;1mFsW23AB)B28)L+Y
+z5U(0z3;?!20l1gHt-d>SJlo6KS7_EayU~GT*We)6u?QA;Mx)XGwQJX!j*gDu88c?&
+zo0^);>eZ`Fe}BK}?d>)D_U#*4w{D$bR4l@iXmsYh8^GfLz6apWxA`uf0&pI{m#>2}
+zu^0d&_Uiz?a-H}10)T#ft{;1w^Sq54h~PzUojrTD*}Z%BkZ)DS7|-))q^7>U-ftBZ
+z6=uzvHN(r6Eu+EhwG2DJ{xC;!{?7nd9rRxddJg4c7+lAQj^c;~o(mT)B(I_B>S~`?
+zO-+qyYilzD0|SNoc6D_PFIu!HjAs*ouL9U<b8xtBb?*H^3J8tnbkHz-+<8{KZ-sUI
+zivW56v{-$QIp<UqxpoS`-vFF*=G=u_1hx^D8Yl^4BC@!prNt~*uppYx=izyt-zd)_
+zkq8orgfGz!9y}OrZf<6Dc%MeJyk-3UbKp4y-|?I8`M<x7G35Xj1UKi{V$H&v7r7ej
+z_W+cs@p(nYO29J`i7cKnWr{g);6Rj|lF1~Z(Wrkv@($Yk`SYW5=gu{WM8f6yurcOw
+zW6Y-lZZ6l5$TE*n(HKKX{y6}TsC+%G(v=tt=C0RS0^nPEtR28N0MuLZ92)%sT+)T@
+zd5xkk0^qX_7LBRK81k^eMd6k}DLWuh6_3Zq*VWZYO-+r^;b@fcc-%Ke=73kOT=5<9
+z(xpon9v+ses;Wu=b=EbO0eHV{l(r)|4#h~|vCneMtD2tUsbsRj1CiF&Rz|g_;_>*g
+zva+(*06bS)TU$AbB&|xNQsYHL`uh5W+y(~+eSYM|JdoVk(&;oB8X6>(O1V6b+ML|q
+z`ag5oM|FII<p=?uF~%%3#&Fy(H3$AJfR!RLV2$fhhyA|g;8Oui2Cx>ueKt1$Ta7X8
+z#+X_F_XGIuHQqZXOMZI*908C-iQ;<n`ppbq!q6aldwcz8M?<1fmY0{Ksj0~~$^bM}
+zj&%wXlsLTr##_!)3>!5UdBz?WavpP=hg3S*;AFi0`}cos$&w|HZP~H~Wo2d9ym|9O
+zJ9qA6BwV8r*$d-IE{%<i7#JAvxo~l*uCB(#ix-hfr3#U3WTa3patkn5@v|2mJ^m2@
+zKcU0Y0c|A^oUgyR7zH<C!RKEh@^dZdFwgvwb&jVppU*n#MquZ<(Dy;S3*le^>7X&@
+zy~^jK8aYc2rS5=!#LHwdShZ@EZ;-abjT<-as<E!Y0r)$mmWUkZKkjkYSVV*uecBka
+ziG4*J_SXPja{4&XYiw*x_x1HXxNX}uuerI|@87<CyXoxgT-npp!`!Glta=$Zd1Ym#
+zztE5;rS<XS$I;eit2>~jrNtlP;6owY-T7bEqKq$(L!8rIY$!8x*5SVZ_@w5MiyY@$
+z58xHs`J8LPy4S08UVUDVgv}YiET^AQv?NjT4jAM>M~@ywHk&OtV3=b}pFaI94r;+)
+z$-@jH#6UY40o`Mcgypuy=fiGv`t<2YI-QPDDh6_s&JvHuIkEV)cpf`;%->?MdALSe
+zgy%jHS)sq_+#|-AgmV6sN=7<=fGr~O>A<+1T(MWTZ2~L>(7_zic@E6)R;WxRo);13
+znd9w=nYTXchqap#?ZZ}o*m&~zI)EK0QIvWPSO6s$<y_EMq_7*0k0LK=d{@DdMF+I-
+zz<sni><G&n^&WrKaW;&~%S<kpdvW8&jZx-vxm->*ZQ2y=?(W`ej5$$c@2&us7n{wS
+ztq9K@n(yADPW7yHtl4qCKyFvlpB;{QU0g0|_j>^R#u!s@J{@;RpHtv`1Rc6oBV_?j
+z@#?2quvu;`h};_bv6HvHuG>XVj8g2n=~3ztuu!yM-lzFpD4YU`z3{Now!w{l_RCho
+zS|B2SX6_S~!#Lo|eMTb#tA+tM!AM<Q-J{I;Iy*Z*5s$~|d@rTb>CcX`KooeAqZ5rn
+zWpfD6V9zhWVT&7`j3<PVIjWJLMGvUaQw0S0H-Oi)z{2}xH7Zdh3>V=;x$3$3pq|g@
+z_)h@e6p;r3@R_evF7+b9?Tn`ZeCGy#?C^g<sYk%f;Nak;d_K?Z1-}^MO0U4kSQ%yE
+zB9qB5Z|Sp!+y%hbgO2gCXfR%7Q{i$!#m(Jza4VrjDsw!LKX>jN_Y~Lk^z=;W?(SxF
+z@V;Cw$I?ELe}{OwV2=8Rh`a&d$x)(6Uh}sAg@~wN^>dYo^oR(*2AZl{55=61V5Gla
+zL|$R_R78x34713qUlg&jxk;ntQmrQU=@!Qw>VPHhe5LMylygI#=N&k4;)KkbH_u~r
+zFsJ|qD=Url^5x5zGiQ!>{``59&1Mg4bc$Hga)nB!Gc+VM$R+yHDVtV{2v_+Z0r<8W
+z$^%;Mds0OHAR?zk<Vs*nT8R05k-7WZ5p)1n53LAiipbU*!PCVl{qp5bm2sotSrO?~
+zImwEr3p(fojr`<vJ=hIkwl030V?q}^UV~9|OrVs%1&#2lh(scBcO(*ddHwqJv1~T$
+zal@Sk8bkyZI9gg-@)IXc#Eu<1BAHC)UeELP7Ag1t&pGJd{4LJ&Hf})&gjKM3Ael`5
+zaOu*eDenC-AGEg~E?l^PJ$v?WGk&9P@{U^QxCt><c-}?{BKW5A1I*jf>GaTq2@~=S
+u4Go5WD=RBU^aJW;&iGQpSmBAWg#Q2txVJHB&Vwlc0000<MNUMnLSTXkdbySW
+
+literal 0
+HcmV?d00001
+
 diff --git a/soh/assets/soh_assets.h b/soh/assets/soh_assets.h
-index a384f195..13f56125 100644
+index a384f195..a84e5f7c 100644
 --- a/soh/assets/soh_assets.h
 +++ b/soh/assets/soh_assets.h
-@@ -467,6 +467,22 @@ static const ALIGN_ASSET(2) char gFileSelPleaseChooseAQuestGERTex[] = dgFileSelP
+@@ -467,6 +467,31 @@ static const ALIGN_ASSET(2) char gFileSelPleaseChooseAQuestGERTex[] = dgFileSelP
  #define dgFileSelPleaseChooseAQuestJPNTex "__OTR__textures/title_static/gFileSelPleaseChooseAQuestJPNTex"
  static const ALIGN_ASSET(2) char gFileSelPleaseChooseAQuestJPNTex[] = dgFileSelPleaseChooseAQuestJPNTex;
  
@@ -164,6 +316,15 @@ index a384f195..13f56125 100644
 +
 +#define dgFileSelControlsMouseENGTex "__OTR__textures/title_static/gFileSelControlsMouseENGTex"
 +static const ALIGN_ASSET(2) char gFileSelControlsMouseENGTex[] = dgFileSelControlsMouseENGTex;
++
++#define dgFileSelControlsMouseGERTex "__OTR__textures/title_static/gFileSelControlsMouseGERTex"
++static const ALIGN_ASSET(2) char gFileSelControlsMouseGERTex[] = dgFileSelControlsMouseGERTex;
++
++#define dgFileSelControlsMouseFRATex "__OTR__textures/title_static/gFileSelControlsMouseFRATex"
++static const ALIGN_ASSET(2) char gFileSelControlsMouseFRATex[] = dgFileSelControlsMouseFRATex;
++
++#define dgFileSelControlsMouseJPNTex "__OTR__textures/title_static/gFileSelControlsMouseJPNTex"
++static const ALIGN_ASSET(2) char gFileSelControlsMouseJPNTex[] = dgFileSelControlsMouseJPNTex;
 +
  #define dgFileSelBossRushSettingsENGTex "__OTR__textures/title_static/gFileSelBossRushSettingsENGTex"
  static const ALIGN_ASSET(2) char gFileSelBossRushSettingsENGText[] = dgFileSelBossRushSettingsENGTex;
@@ -3547,7 +3708,7 @@ index 1d3a9a4f..da7f18c7 100644
      EnOssan_UpdateStickDirectionPromptAnim(this);
      EnOssan_UpdateCursorAnim(this);
 diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c
-index c8cd4703..b32ea6f7 100644
+index c8cd4703..256b3110 100644
 --- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c
 +++ b/soh/src/overlays/gamestates/ovl_file_choose/z_file_choose.c
 @@ -22,6 +22,7 @@
@@ -3701,7 +3862,7 @@ index c8cd4703..b32ea6f7 100644
  
      if (CHECK_BTN_ALL(input->press.button, BTN_START) || (CHECK_BTN_ALL(input->press.button, BTN_A))) {
          if (this->confirmButtonIndex == FS_BTN_CONFIRM_YES) {
-@@ -2881,10 +2986,24 @@ void FileChoose_Main(GameState* thisx) {
+@@ -2881,10 +2986,34 @@ void FileChoose_Main(GameState* thisx) {
                            PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, TEXEL0, 0, PRIMITIVE, 0);
          gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, helpTextColor.r, helpTextColor.g, helpTextColor.b, this->controlsAlpha);
          gDPSetEnvColor(POLY_OPA_DISP++, 0, 0, 0, 0);
@@ -3711,7 +3872,17 @@ index c8cd4703..b32ea6f7 100644
 -        gSPTextureRectangle(POLY_OPA_DISP++, 0x0168, 0x0330, 0x03A8, 0x0370, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400);
 +        {
 +            int lastDevice = Mouse_GetLastInputDevice();
-+            if (lastDevice == MOUSE_INPUT_DEVICE_GAMEPAD || !Mouse_TexAvailable(gFileSelControlsMouseENGTex)) {
++            // Faixa do mouse por idioma (ENG, GER, FRA, JPN); sem a do idioma, cai na inglesa.
++            static const char* const mouseControlsTextures[] = {
++                gFileSelControlsMouseENGTex, gFileSelControlsMouseGERTex, gFileSelControlsMouseFRATex,
++                gFileSelControlsMouseJPNTex,
++            };
++            const char* mouseStrip = gFileSelControlsMouseENGTex;
++            if (gSaveContext.language >= 0 && gSaveContext.language < 4 &&
++                Mouse_TexAvailable(mouseControlsTextures[gSaveContext.language])) {
++                mouseStrip = mouseControlsTextures[gSaveContext.language];
++            }
++            if (lastDevice == MOUSE_INPUT_DEVICE_GAMEPAD || !Mouse_TexAvailable(mouseStrip)) {
 +                gDPLoadTextureBlock(POLY_OPA_DISP++, controlsTextures[gSaveContext.language], G_IM_FMT_IA, G_IM_SIZ_8b,
 +                                    144, 16, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK,
 +                                    G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
@@ -3720,7 +3891,7 @@ index c8cd4703..b32ea6f7 100644
 +            } else {
 +                // 224x16 centrada em x=162 (mesma do vanilla): 50..274 px
 +                gDPLoadTextureBlock(POLY_OPA_DISP++,
-+                                    gFileSelControlsMouseENGTex,
++                                    mouseStrip,
 +                                    G_IM_FMT_IA, G_IM_SIZ_8b, 224, 16, 0, G_TX_NOMIRROR | G_TX_WRAP,
 +                                    G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 +                gSPTextureRectangle(POLY_OPA_DISP++, 0x00C8, 0x0330, 0x0448, 0x0370, G_TX_RENDERTILE, 0, 0, 0x0400,
@@ -4167,6 +4338,113 @@ index 6d1e1d57..0975eb15 100644
              if (sSelectedSetting != FS_SETTING_AUDIO) {
                  gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cursorPrimRed, cursorPrimGreen, cursorPrimBlue,
                                  this->titleAlpha[0]);
+diff --git a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_PAL.c b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_PAL.c
+index d82ec384..97f73c18 100644
+--- a/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_PAL.c
++++ b/soh/src/overlays/gamestates/ovl_file_choose/z_file_nameset_PAL.c
+@@ -6,6 +6,7 @@
+ #include "soh/OTRGlobals.h"
+ #include "soh/ResourceManagerHelpers.h"
+ #include "soh/SaveManager.h"
++#include "soh/Enhancements/controls/Mouse.h"
+ 
+ static s16 D_808124C0[] = {
+     0x0002, 0x0003, 0x0002, 0x0002, 0x0002, 0x0002, 0x0002, 0x0002, 0x0002, 0x0002, 0x0001, 0x0002, 0x0000, 0x0001,
+@@ -272,6 +273,7 @@ void FileChoose_DrawNameEntry(GameState* thisx) {
+     s16 tmp;
+     u16 dayTime;
+     s16 validName;
++    bool keyboardBackspace = false;
+     char* filename = Save_GetSaveMetaInfo(this->buttonIndex)->playerName;
+     Color_RGB8 Background_Color = { this->windowColor[0], this->windowColor[1], this->windowColor[2] };
+ 
+@@ -355,14 +357,84 @@ void FileChoose_DrawNameEntry(GameState* thisx) {
+     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, 255);
+ 
+     if (this->configMode == CM_NAME_ENTRY) {
++        {
++            // Teclado fisico: so o texto digitado (e Enter/Backspace) vale; as teclas mapeadas ao controle
++            // (C = B, X = A, E = Start...) nao devem agir como botoes enquanto se digita.
++            const int typed = Mouse_GetTypedCharacter();
++            if (typed != 0) {
++                input->press.button = 0;
++            }
++            if (typed == 13) {
++                input->press.button |= BTN_START;
++            } else if (typed == 8) {
++                keyboardBackspace = true;
++            } else {
++                s16 index = -1;
++                if (typed >= 'A' && typed <= 'Z') index = typed - 'A';
++                else if (typed >= 'a' && typed <= 'z') index = 26 + typed - 'a';
++                else if (typed >= '1' && typed <= '9') index = 52 + typed - '1';
++                else if (typed == '0') index = 61;
++                else if (typed == '.') index = 62;
++                else if (typed == '-') index = 63;
++                else if (typed == ' ') index = 64;
++                if (index >= 0) {
++                    this->charPage = FS_CHAR_PAGE_ENG;
++                    this->kbdX = index % 13;
++                    this->kbdY = index / 13;
++                    this->charIndex = index;
++                    this->kbdButton = FS_KBD_BTN_NONE;
++                    input->press.button |= BTN_A;
++                }
++            }
++        }
++        {
++            // Mouse (MouseMod): 13x5 teclas (celulas de 16x16 como no desenho) + Backspace/END da linha de botoes.
++            // Retangulos dos botoes derivados dos mesmos vertices usados no destaque (D_80811BB0).
++            enum { NAME_HIT_BACKSPACE = 1000, NAME_HIT_END = 1001 };
++            float mouseX, mouseY;
++            const bool mouseClick = Mouse_GetFileSelectInput(&mouseX, &mouseY);
++            if (Mouse_GetFileSelectBack()) input->press.button |= BTN_B;
++            MouseMod_ClearElements();
++            {
++                const float bsLeft = vertices[(FS_KBD_BTN_BACKSPACE + 1) * 4].v.ob[0] - 4;
++                const float bsTop = vertices[(FS_KBD_BTN_BACKSPACE + 1) * 4].v.ob[1] + 4;
++                const float endLeft = vertices[(FS_KBD_BTN_END + 1) * 4].v.ob[0] - 4;
++                const float endTop = vertices[(FS_KBD_BTN_END + 1) * 4].v.ob[1] + 4;
++                MouseMod_AddElement(NAME_HIT_BACKSPACE, bsLeft, bsTop, bsLeft + 40.0f, bsTop - 24.0f);
++                MouseMod_AddElement(NAME_HIT_END, endLeft, endTop, endLeft + 52.0f, endTop - 24.0f);
++            }
++            for (s16 row = 0; row < 5; ++row) {
++                for (s16 col = 0; col < 13; ++col) {
++                    const float left = -0x60 + col * 16.0f;
++                    const float top = 0x26 - row * 16.0f;
++                    MouseMod_AddElement(row * 13 + col, left, top, left + 16.0f, top - 16.0f);
++                }
++            }
++            const int hit = MouseMod_HitTest(mouseX, mouseY);
++            if (hit == NAME_HIT_BACKSPACE || hit == NAME_HIT_END) {
++                this->kbdY = 5;
++                this->kbdX = hit == NAME_HIT_BACKSPACE ? FS_KBD_BTN_BACKSPACE : FS_KBD_BTN_END;
++                this->kbdButton = this->kbdX;
++                if (mouseClick) input->press.button |= BTN_A;
++            } else if (hit >= 0) {
++                this->charPage = FS_CHAR_PAGE_ENG;
++                this->kbdX = hit % 13;
++                this->kbdY = hit / 13;
++                this->charIndex = hit;
++                this->kbdButton = FS_KBD_BTN_NONE;
++                if (mouseClick) input->press.button |= BTN_A;
++            }
++        }
+         if (CHECK_BTN_ALL(input->press.button, BTN_START)) {
+             Audio_PlaySoundGeneral(NA_SE_SY_FSEL_DECIDE_L, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
+                                    &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
+             // place cursor on END button
+             this->kbdY = 5;
+             this->kbdX = 4;
+-        } else if (CHECK_BTN_ALL(input->press.button, BTN_B)) {
+-            if ((this->newFileNameCharCount == 7) && (filename[7] != 0x3E)) {
++        } else if (CHECK_BTN_ALL(input->press.button, BTN_B) || keyboardBackspace) {
++            if (keyboardBackspace && this->newFileNameCharCount == 0) {
++                // Backspace fisico edita o nome mas nao sai da tela de nome.
++            } else if ((this->newFileNameCharCount == 7) && (filename[7] != 0x3E)) {
+                 for (i = this->newFileNameCharCount; i < 7; i++) {
+                     filename[i] = filename[i + 1];
+                 }
 diff --git a/soh/src/overlays/misc/ovl_kaleido_scope/z_kaleido_collect.c b/soh/src/overlays/misc/ovl_kaleido_scope/z_kaleido_collect.c
 index ade62acc..bef54285 100644
 --- a/soh/src/overlays/misc/ovl_kaleido_scope/z_kaleido_collect.c
