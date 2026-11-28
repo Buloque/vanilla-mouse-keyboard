@@ -3781,7 +3781,7 @@ index 46c6fb92..2059e333 100644
          SREG(1) = 0;
          ZeldaArena_Display();
 diff --git a/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c b/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
-index 6290d65b..e5b92ec0 100644
+index 6290d65b..4ac8bd1d 100644
 --- a/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
 +++ b/soh/src/overlays/actors/ovl_En_Mag/z_en_mag.c
 @@ -5,6 +5,7 @@
@@ -3854,24 +3854,30 @@ index 6290d65b..e5b92ec0 100644
  // #region SOH - Translate Title Screen
  bool EnMag_ShouldDrawNoController(Font* font, Gfx** gfxP, bool isActualText) {
      if (!CVarGetInteger(CVAR_SETTING("TitleScreenTranslation"), 0) || !ResourceMgr_IsPalLoaded()) {
-@@ -445,13 +462,68 @@ bool EnMag_ShouldDrawNoController(Font* font, Gfx** gfxP, bool isActualText) {
+@@ -445,13 +462,74 @@ bool EnMag_ShouldDrawNoController(Font* font, Gfx** gfxP, bool isActualText) {
      return false;
  }
  
 +// #region SOH [Mouse] Espacamento pela largura real das letras
-+// Na fonte NTSC do titulo cada letra fica no meio de uma celula de 16 px, com larguras bem diferentes (I = 2, Q = 13),
-+// entao o passo fixo deixa buracos em volta do I, bem visiveis com fonte HD. Valores: inicio e largura do desenho,
-+// medidos nas texturas; so as letras de "CLICK TO START" e "CLIQUE PARA INICIAR".
++// O titulo usa uma de duas fontes: a NTSC (kanji, letras no meio de uma celula de 16 px) ou a NES/PAL (encostadas
++// a esquerda), esta tambem quando um pack de traducao traz as mensagens nesse formato. Nas duas a largura varia muito
++// (I = 2, Q = 11 a 13), entao o passo fixo deixa buracos em volta do I, bem visiveis com fonte HD. Valores: inicio e
++// largura do desenho, medidos nas texturas; so as letras de "CLICK TO START" e "CLIQUE PARA INICIAR".
 +static void EnMag_GetTitleGlyphInk(char c, f32* left, f32* width) {
 +    static const char letters[] = "ACEIKLNOPQRSTU";
-+    static const u8 ink[][2] = {
++    static const u8 ntscInk[][2] = {
 +        { 2, 12 }, { 2, 11 }, { 4, 9 }, { 7, 2 },  { 4, 9 }, { 4, 9 },  { 3, 10 },
 +        { 2, 12 }, { 4, 9 },  { 2, 13 }, { 4, 10 }, { 4, 9 }, { 3, 10 }, { 3, 10 },
 +    };
++    static const u8 nesInk[][2] = {
++        { 1, 11 }, { 1, 9 }, { 1, 7 },  { 1, 2 }, { 1, 8 }, { 1, 7 }, { 1, 9 },
++        { 1, 11 }, { 1, 7 }, { 1, 11 }, { 1, 8 }, { 1, 8 }, { 1, 8 }, { 1, 8 },
++    };
++    const u8(*ink)[2] = (sFontType == FONT_TYPE_NTSC) ? ntscInk : nesInk;
 +    const char* found = strchr(letters, c);
 +
-+    *left = (found != NULL) ? ink[found - letters][0] : 2;
-+    *width = (found != NULL) ? ink[found - letters][1] : 12;
++    *left = (found != NULL) ? ink[found - letters][0] : 1;
++    *width = (found != NULL) ? ink[found - letters][1] : 10;
 +}
 +
 +static void EnMag_DrawProportionalText(Gfx** gfxP, Font* font, const char* text, s32 glyphOffset, bool isActualText) {
@@ -3925,7 +3931,7 @@ index 6290d65b..e5b92ec0 100644
      u16 rectLeft = YREG(7) + ((length - 11) * -3);
      u16 rectTop = YREG(10) + 171;
      s32 i;
-@@ -461,15 +533,31 @@ bool EnMag_ShouldDrawPressStart(Font* font, Gfx** gfxP, bool isActualText) {
+@@ -461,15 +539,33 @@ bool EnMag_ShouldDrawPressStart(Font* font, Gfx** gfxP, bool isActualText) {
          rectTop++;
      }
  
@@ -3943,9 +3949,11 @@ index 6290d65b..e5b92ec0 100644
 +    }
 +
 +    // O titulo classico em ingles continua com o passo fixo; fonte HD ou o texto em portugues usam a largura real
-+    if (useMouseText && !translation && sFontType == FONT_TYPE_NTSC &&
-+        (mousePtBr || (ResourceMgr_IsAltAssetsEnabled() &&
-+                       ResourceMgr_FileAltExists("__OTR__textures/kanji/gMsgKanji8268CapitalITex")))) {
++    const char* hdLetterI = (sFontType == FONT_TYPE_NTSC)
++                                ? "__OTR__textures/kanji/gMsgKanji8268CapitalITex"
++                                : "__OTR__textures/nes_font_static/gMsgChar49LatinCapitalLetterITex";
++    if (useMouseText &&
++        (mousePtBr || (ResourceMgr_IsAltAssetsEnabled() && ResourceMgr_FileAltExists(hdLetterI)))) {
 +        EnMag_DrawProportionalText(&gfx, font, startMsg, glyphOffset, isActualText);
 +        *gfxP = gfx;
 +        return false;

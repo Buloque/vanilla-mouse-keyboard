@@ -2,6 +2,11 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.4.3 — 2026-11-28
+- **Corrigido:** o espaçamento da 0.4.2 não valia com pack de tradução (mensagens no formato PAL), em que o título usa a
+  fonte das caixas de diálogo, com letras em outra posição. As duas fontes são medidas agora. Conferido em capturas com
+  OoT Reloaded HD + tradução PtBr, só tradução, só o pack do mod e sem mods.
+
 ## 0.4.2 — 2026-11-28
 - **Corrigido:** com fonte em HD (ou o texto em português) o texto do título ficava com buracos em volta do I. Passa a
   ser espaçado pela largura real de cada letra. O `CLICK TO START` com a fonte clássica não mudou.
