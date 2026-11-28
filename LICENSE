@@ -1,5 +1,5 @@
 Scope: this license covers only the source code and documentation written for the Vanilla Mouse/Keyboard mod (its own
-lines inside patches/ and src/, everything in scripts/, and README.md, CHANGELOG.md and docs/). It does not cover Ship
+lines inside patches/ and src/, everything in scripts/, and README.md, README.pt-BR.md, CHANGELOG.md, .github/ and the text files in docs/). It does not cover Ship
 of Harkinian or other third-party code, anything taken from the original game, or the mod's art assets (see
 ASSETS-LICENSE.md). Details in NOTICE.md.
 

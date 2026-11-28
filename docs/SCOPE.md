@@ -24,4 +24,5 @@ Um pedido para alguma tela desta segunda lista é uma funcionalidade nova, não 
 
 ## Verificação pendente
 
-- Escudo e giro pelo movimento do mouse (corrigidos na 0.3.3): testados só pela ponte dev, falta o mouse físico.
+- Escudo e giro pelo movimento do mouse (corrigidos na 0.3.3): confirmados pelo autor com mouse físico.
+- O que continua sem teste está na seção "O que não foi testado" do [README](../README.pt-BR.md).

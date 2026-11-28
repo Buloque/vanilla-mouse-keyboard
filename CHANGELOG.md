@@ -2,6 +2,13 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## Apresentação — 2026-11-28
+- README em inglês (`README.md`) e português (`README.pt-BR.md`), com ícone do mod, instalação passo a passo, o que não
+  foi testado, erros conhecidos e modelo de issue. Detalhes técnicos em `docs/DEVELOPMENT.md`. Sem mudança no
+  executável.
+- `scripts/apply-patches.ps1` agora para com erro (sem alterar nada) quando um patch não aplica ou falta o submódulo;
+  antes mostrava `OK` mesmo falhando. Mensagens em inglês e português.
+
 ## Licença — 2026-11-28
 - Definida: código do mod sob MIT; ícones e faixas sob CC BY-NC 4.0 com permissão extra para projetos Ship (`LICENSE`,
   `ASSETS-LICENSE.md`, `NOTICE.md`, `CREDITS.md`). Sem mudança no executável.

@@ -2,7 +2,8 @@
 
 ## Vanilla Mouse/Keyboard
 
-- **Buloque**: mod author; code, mouse icons and File Select hint strips (`pack/`, `soh/assets/custom/`).
+- **Buloque**: mod author; code, mod icon, mouse icons and File Select hint strips (`docs/images/`, `pack/`,
+  `soh/assets/custom/`).
 - Text inside the images was rendered with Arial Bold and Yu Gothic from Windows; the font files are not included.
 
 ## Built on

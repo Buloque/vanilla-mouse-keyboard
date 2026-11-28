@@ -3,8 +3,8 @@
 This license is modeled on the
 [Ship of Harkinian asset license](https://github.com/HarbourMasters/Shipwright/blob/develop/ASSETS-LICENSE.md).
 
-The Vanilla Mouse/Keyboard mod includes original assets made for it: the mouse button icons and the File Select hint
-strips, including the packs in `pack/` and the images added under `soh/assets/custom/` by the patch. [CREDITS.md](CREDITS.md)
+The Vanilla Mouse/Keyboard mod includes original assets made for it: the mod icon, the mouse button icons and the File Select
+hint strips, including the packs in `pack/` and the images added under `soh/assets/custom/` by the patch. [CREDITS.md](CREDITS.md)
 says who made them.
 
 These assets are licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), with the extra

@@ -2,3 +2,4 @@
 *.tmp
 graphify-out/
 _decoded_check.png
+__pycache__/
