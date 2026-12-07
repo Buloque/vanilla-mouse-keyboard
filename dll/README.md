@@ -20,6 +20,17 @@ expired). Set `VMK_WORK` to a separate folder and `VMK_TARGET_NAME` to the name 
 
 Functions the compiler inlined have no start to redirect, so their callers are redirected (`inline_map.py` finds them).
 
+## Automatic build
+
+[`auto-build.yml`](../.github/workflows/auto-build.yml) checks every day for a new official Ship of Harkinian
+release. For a new one it applies `patches/9.3.2`, builds the DLL and leaves a **draft** release. The game is not run
+there, so the draft has to be tested before it is published. If a step fails, it opens an issue; close the issue to
+let it try again. It can also be started by hand from the Actions tab. The Co-op build is not automated.
+
+When the mod is ported to newer sources, update `PATCHES` in the workflow and the number in `VERSION`.
+GitHub turns scheduled workflows off in a public repository after 60 days without activity; turn it on again in the
+Actions tab.
+
 ## Requirements
 
 - Visual Studio 2022 with **Desktop development with C++**, Python 3, Git and CMake

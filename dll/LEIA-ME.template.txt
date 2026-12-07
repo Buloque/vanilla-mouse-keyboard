@@ -1,0 +1,19 @@
+Vanilla Mouse/Keyboard {mod}
+Mouse e teclado nos menus e no jogo, para o Ship of Harkinian {ship} oficial (Windows).
+Precisa do SoH Mod Loader: https://github.com/Buloque/soh-mod-loader
+
+INSTALAR
+1. Feche o jogo e faça uma cópia da pasta do jogo.
+2. Instale o SoH Mod Loader (version.dll ao lado do soh.exe).
+3. Extraia este zip na pasta do jogo, substituindo a versão anterior do mod.
+4. Abra o soh.exe normalmente. A tela de título mostra "CLIQUE PARA INICIAR".
+
+O soh.exe não é alterado. O mod funciona somente com o Ship of Harkinian {ship} oficial;
+em outra versão ele avisa e o jogo abre sem ele.
+Se o teclado ainda estiver no padrão do jogo, ele passa para o padrão do mod no primeiro início.
+Antes disso, suas configurações são copiadas para shipofharkinian.json.antes-do-vmk.
+
+REMOVER
+1. Apague plugins\50_VanillaMouseKeyboard.dll e os dois .o2r do mod em mods\.
+2. Para voltar o teclado e as opções de antes, apague shipofharkinian.json e renomeie
+   shipofharkinian.json.antes-do-vmk para shipofharkinian.json. Os saves não mudam.

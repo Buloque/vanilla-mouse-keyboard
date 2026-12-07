@@ -1,0 +1,204 @@
+# Builds the mod DLL for a new official Ship of Harkinian release and leaves a DRAFT release to be tested by hand.
+# Nothing is published automatically: the runner has no ROM, so the game is never started here.
+name: Build for a new Ship of Harkinian
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      ship_tag:
+        description: 'Ship of Harkinian tag (empty = latest release)'
+        required: false
+        default: ''
+      draft_release:
+        description: 'Create the draft release (otherwise only a run artifact)'
+        type: boolean
+        default: false
+
+env:
+  PATCHES: patches/9.3.2          # the newest port of the mod; update when the code is ported again
+  UPSTREAM: HarbourMasters/Shipwright
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-build
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write             # drafts are only listed with write access
+      issues: read
+    outputs:
+      ship: ${{ steps.check.outputs.ship }}
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - name: Look for a new release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REQUESTED: ${{ inputs.ship_tag }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          ship="$REQUESTED"
+          if [ -z "$ship" ]; then ship=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name); fi
+          if ! [[ "$ship" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Unexpected tag: $ship"; exit 1; fi
+          build=true
+          if [ "$EVENT" = schedule ]; then
+            if gh api --paginate "repos/$REPO/releases" --jq '.[].assets[].name' | grep -qF -- "-SoH-$ship.zip"; then
+              echo "A release for $ship already exists."; build=false
+            elif gh issue list --repo "$REPO" --state open --limit 100 --json title --jq '.[].title' |
+                grep -qxF "Auto-build: Ship $ship falhou"; then
+              echo "Waiting for the open failure issue about $ship."; build=false
+            fi
+          fi
+          echo "ship=$ship" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Ship $ship, build: $build"
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.build == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 180
+    permissions:
+      contents: write
+      issues: write
+      actions: read
+    env:
+      SHIP: ${{ needs.detect.outputs.ship }}
+    steps:
+      - name: Keep line endings as they are in Git
+        run: git config --global core.autocrlf false
+
+      - name: Check out the mod
+        uses: actions/checkout@v4
+        with:
+          path: mod
+
+      - name: Check out the mod loader headers
+        uses: actions/checkout@v4
+        with:
+          repository: Buloque/soh-mod-loader
+          path: loader
+          persist-credentials: false
+
+      - name: Check out Ship of Harkinian
+        uses: actions/checkout@v4
+        with:
+          repository: HarbourMasters/Shipwright
+          ref: ${{ needs.detect.outputs.ship }}
+          path: ship
+          submodules: true
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download the official game and its symbols
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$SHIP" --repo "$UPSTREAM" --pattern '*Win64.zip' --dir download
+          mkdir game
+          7z x -y -ogame download/*Win64.zip soh.exe debug/soh.pdb > /dev/null
+          test -f game/soh.exe && test -f game/debug/soh.pdb
+
+      - name: Apply the mod to the source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ship
+          git apply --3way "../mod/$PATCHES/0001-vanilla-mouse-keyboard-soh.patch"
+          git reset -q
+          cd libultraship
+          git apply --3way "../../mod/$PATCHES/0002-vanilla-mouse-keyboard-libultraship.patch"
+          git reset -q
+
+      - name: Restore the dependency cache
+        uses: actions/cache@v4
+        with:
+          path: vcpkg
+          key: vcpkg-${{ needs.detect.outputs.ship }}
+          restore-keys: vcpkg-
+
+      - name: Configure the game project
+        shell: pwsh
+        env:
+          VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+        run: cmake -S ship -B ship/build/x64 -G "Visual Studio 17 2022" -T v143 -A x64 -DBUILD_REMOTE_CONTROL=1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Build the DLL
+        shell: pwsh
+        run: |
+          python -m pip install --quiet capstone==5.*
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $env:VMK_VCVARS = "$vs\VC\Auxiliary\Build\vcvars64.bat"
+          $env:VMK_SOURCE = "$env:GITHUB_WORKSPACE\ship"
+          $env:VMK_BUILD_TREE = "$env:GITHUB_WORKSPACE\ship\build\x64"
+          $env:VMK_GAME_DIR = "$env:GITHUB_WORKSPACE\game"
+          $env:VMK_LOADER_INCLUDE = "$env:GITHUB_WORKSPACE\loader\include"
+          $env:VMK_WORK = "$env:GITHUB_WORKSPACE\work"
+          $env:VMK_TARGET_NAME = "o soh.exe oficial $env:SHIP"
+          python mod\dll\build.py
+
+      - name: Package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release download --repo "$REPO" --pattern '*-SoH-*.zip' --dir previous
+          python mod/dll/ci_package.py --dll work/mod/50_VanillaMouseKeyboard.dll --textures previous/*.zip \
+            --ship "$SHIP" --out out
+          cp work/mod/report.json out/
+
+      - name: Keep the result with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: vanilla-mouse-keyboard-soh-${{ needs.detect.outputs.ship }}
+          path: out/
+
+      - name: Create the draft release
+        if: github.event_name == 'schedule' || inputs.draft_release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mod=$(cat mod/dll/VERSION)
+          printf '%s\n' \
+            "Vanilla Mouse/Keyboard $mod for the official Ship of Harkinian $SHIP (Windows)." \
+            "" \
+            "**Built automatically and never run in the game. Test it before publishing this draft.**" \
+            "" \
+            "Install the [SoH Mod Loader](https://github.com/Buloque/soh-mod-loader/releases/latest), then extract the zip next to soh.exe." \
+            > notes.md
+          gh release create "v$mod-soh-$SHIP" out/*.zip --repo "$REPO" --draft --target "$GITHUB_SHA" \
+            --title "Vanilla Mouse/Keyboard $mod (SoH $SHIP)" --notes-file notes.md
+
+      - name: Report the failure
+        if: failure() && github.event_name == 'schedule'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          step=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" \
+            --jq '[.jobs[].steps[] | select(.conclusion == "failure") | .name] | first // "desconhecido"')
+          printf 'Passo que falhou: **%s**\n\nLog: https://github.com/%s/actions/runs/%s\n\nFeche esta issue para o Action tentar de novo.\n' \
+            "$step" "$REPO" "$RUN_ID" > issue.md
+          gh issue create --repo "$REPO" --title "Auto-build: Ship $SHIP falhou" --body-file issue.md
