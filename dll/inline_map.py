@@ -30,6 +30,8 @@ def load_pdb():
     dbg.SymSetOptions(0x2 | 0x10)  # undname, load lines
     dbg.SymInitialize(h, PDBDIR.encode(), False)
     base = dbg.SymLoadModuleEx(h, None, EXE.encode(), None, ctypes.c_ulonglong(0x140000000), 0, None, 0)
+    if not base:
+        sys.exit("dbghelp could not load the executable's symbols")
     funcs = {}
     proto = ctypes.WINFUNCTYPE(wt.BOOL, ctypes.POINTER(SYMBOL_INFO), wt.ULONG, ctypes.c_void_p)
 
@@ -85,5 +87,7 @@ def inline_map(dbg, h, base, funcs):
 
 dbg, h, base, funcs = load_pdb()
 result = inline_map(dbg, h, base, funcs)
+if not result:
+    sys.exit("no inlined functions found: the symbols do not match the executable")
 with open(OUT, "w") as handle:
     json.dump({k: sorted(v) for k, v in result.items()}, handle)

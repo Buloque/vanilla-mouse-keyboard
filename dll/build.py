@@ -465,8 +465,11 @@ def build():
         for source in all_sources:
             names = list(changed.get(source, ()))
             for procedure in inline_extra.get(source, ()):
-                names += [s["name"] for s in objects[source].symbols
-                          if s and s["section"] > 0 and s["function"] and plain_name(s["name"]) == procedure]
+                found = [s["name"] for s in objects[source].symbols
+                         if s and s["section"] > 0 and s["function"] and plain_name(s["name"]) == procedure]
+                if not found:  # the game would silently keep running its old inlined copy
+                    raise SystemExit(f"{procedure} holds an inlined changed function but {source} does not emit it")
+                names += found
             if names:
                 replace[module_of(source)] = list(dict.fromkeys(names))
         linker = Linker(pdb, [objects[s] for s in all_sources], replace, hooks=["ControlDeck"],
