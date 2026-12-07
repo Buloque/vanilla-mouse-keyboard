@@ -41,7 +41,7 @@ O jogo mantém a aparência original. Ligue um controle e ele continua funcionan
 
 1. Feche o jogo e faça uma cópia da pasta dele.
 2. Baixe o [**SoH Mod Loader**](https://github.com/Buloque/soh-mod-loader/releases/latest) e extraia ao lado do `soh.exe`.
-3. Baixe o [**Vanilla Mouse/Keyboard**](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest) e extraia na mesma pasta.
+3. Baixe o [**Vanilla Mouse/Keyboard**](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest) (`VanillaMouseKeyboard-0.5.0-SoH-9.3.2.zip`) e extraia na mesma pasta.
 4. Abra o `soh.exe` normalmente. A tela de título mostra "CLIQUE PARA INICIAR".
 
 Se você usou um pacote de teste anterior, apague antes `plugins\10_VmkLauncher.dll` e a pasta `mods\vmk`.
