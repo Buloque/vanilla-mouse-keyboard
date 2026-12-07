@@ -4,6 +4,11 @@ This folder turns the patches in [`../patches/9.3.2`](../patches/9.3.2) into
 `50_VanillaMouseKeyboard.dll`, a [SoH Mod Loader](https://github.com/Buloque/soh-mod-loader) plugin for the
 **official** Ship of Harkinian 9.3.2. Players do not need any of this: download the release instead.
 
+The same scripts also build the DLL for **Ocarina Story Co-op v1.0.5**: use
+[`../patches/coop-1.0.5`](../patches/coop-1.0.5) on cranebeaker's fork at that commit, and the `soh.exe` and `soh.pdb`
+of the same build (the release zip has no `.pdb`; the project's GitHub Actions Windows artifact does, while it has not
+expired). Set `VMK_WORK` to a separate folder and `VMK_TARGET_NAME` to the name shown for a wrong executable.
+
 ## How it works
 
 1. The official release zip includes `debug\soh.pdb`, which has the address of every function in `soh.exe`.

@@ -1,0 +1,236 @@
+diff --git a/include/fast/Fast3dGui.h b/include/fast/Fast3dGui.h
+index 80d0231..dae6b04 100644
+--- a/include/fast/Fast3dGui.h
++++ b/include/fast/Fast3dGui.h
+@@ -140,6 +140,15 @@ class Fast3dGui : public Ship::Gui {
+ 
+     void RefreshImGuiGamepads() override;
+ 
++    /** Where the game image was drawn in the last frame (window client pixels) and the render size behind it. */
++    struct GameImageRect {
++        float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
++        float renderWidth = 0.0f, renderHeight = 0.0f;
++    };
++    GameImageRect GetGameImageRect() const {
++        return mGameImageRect;
++    }
++
+   protected:
+     void ImGuiWMInit() override;
+     void ImGuiWMShutdown() override;
+@@ -159,6 +168,7 @@ class Fast3dGui : public Ship::Gui {
+      */
+     ImTextureID GetTextureById(int32_t id);
+ 
++    GameImageRect mGameImageRect{};
+     std::weak_ptr<Interpreter> mInterpreter; ///< Weak reference to the Fast3D scripting interpreter.
+     GuiWindowInitData mImpl;                 ///< Backend-specific window/context handles passed to Init().
+ 
+diff --git a/include/fast/backends/gfx_dxgi.h b/include/fast/backends/gfx_dxgi.h
+index 2be987d..431aa1f 100644
+--- a/include/fast/backends/gfx_dxgi.h
++++ b/include/fast/backends/gfx_dxgi.h
+@@ -59,6 +59,7 @@ class GfxWindowBackendDXGI final : public GfxWindowBackend {
+     void OnKeyup(WPARAM wParam, LPARAM lParam);
+     void OnMouseButtonDown(int btn);
+     void OnMouseButtonUp(int btn);
++    void ReleaseMouseButtons(); // solta os botoes ainda pressionados (perda de foco)
+     void HandleRawInputBuffered();
+     void UpdateMousePrevPos();
+     void ApplyMouseCaptureClip();
+diff --git a/src/fast/Fast3dGui.cpp b/src/fast/Fast3dGui.cpp
+index 237a502..e734ccf 100644
+--- a/src/fast/Fast3dGui.cpp
++++ b/src/fast/Fast3dGui.cpp
+@@ -417,6 +417,14 @@ void Fast3dGui::DrawGame() {
+     uintptr_t fb = Ship::Context::GetRawInstance()->GetWindow()->GetGfxFrameBuffer();
+     if (fb) {
+         ImGui::SetCursorPos(pos);
++        const ImVec2 screenPos = ImGui::GetCursorScreenPos();
++        const ImVec2 viewportPos = ImGui::GetMainViewport()->Pos;
++        mGameImageRect = { screenPos.x - viewportPos.x,
++                           screenPos.y - viewportPos.y,
++                           size.x,
++                           size.y,
++                           static_cast<float>(interpreter->mCurDimensions.width),
++                           static_cast<float>(interpreter->mCurDimensions.height) };
+         ImGui::Image(reinterpret_cast<ImTextureID>(fb), size);
+     }
+ 
+diff --git a/src/fast/backends/gfx_dxgi.cpp b/src/fast/backends/gfx_dxgi.cpp
+index 09c04da..fea2e4f 100644
+--- a/src/fast/backends/gfx_dxgi.cpp
++++ b/src/fast/backends/gfx_dxgi.cpp
+@@ -229,6 +229,14 @@ void GfxWindowBackendDXGI::OnMouseButtonDown(int btn) {
+         mOnMouseButtonDown(btn);
+     }
+ }
++void GfxWindowBackendDXGI::ReleaseMouseButtons() {
++    for (int btn = 0; btn < 5; btn++) {
++        if (mMousePressed[btn]) {
++            OnMouseButtonUp(btn);
++        }
++    }
++}
++
+ void GfxWindowBackendDXGI::OnMouseButtonUp(int btn) {
+     mMousePressed[btn] = false;
+     if (mOnMouseButtonUp != nullptr) {
+@@ -282,7 +290,19 @@ void GfxWindowBackendDXGI::Close() {
+     mIsRunning = false;
+ }
+ 
++// Automated tests drive a background window with posted messages. With SOH_VMK_TEST_FORCE_FOCUS set, the pointer comes
++// from those messages and the real system cursor is never read, moved, clipped or captured.
++static bool IsPostedInputTest() {
++    static const bool sEnabled = std::getenv("SOH_VMK_TEST_FORCE_FOCUS") != nullptr;
++    return sEnabled;
++}
++static POINT sTestMousePos = { 0, 0 };
++static POINT sTestMouseDelta = { 0, 0 };
++
+ void GfxWindowBackendDXGI::ApplyMouseCaptureClip() {
++    if (IsPostedInputTest()) {
++        return;
++    }
+     RECT rect;
+     rect.left = mPosX + (current_width / 2) - 1;
+     rect.top = mPosY + (current_height / 2) - 1;
+@@ -407,10 +427,8 @@ static LRESULT CALLBACK gfx_dxgi_wnd_proc(HWND h_wnd, UINT message, WPARAM w_par
+             RECT* const prcNewWindow = (RECT*)l_param;
+             SetWindowPos(h_wnd, NULL, prcNewWindow->left, prcNewWindow->top, prcNewWindow->right - prcNewWindow->left,
+                          prcNewWindow->bottom - prcNewWindow->top, SWP_NOZORDER | SWP_NOACTIVATE);
+-            self->mPosX = prcNewWindow->left;
+-            self->mPosY = prcNewWindow->top;
+-            self->current_width = prcNewWindow->right - prcNewWindow->left;
+-            self->current_height = prcNewWindow->bottom - prcNewWindow->top;
++            // Posicao e tamanho da area cliente vem de WM_MOVE/WM_SIZE (disparados pelo SetWindowPos acima); o
++            // retangulo recebido aqui e o externo (com titulo e bordas).
+             break;
+         }
+         case WM_ENDSESSION:
+@@ -482,6 +500,12 @@ static LRESULT CALLBACK gfx_dxgi_wnd_proc(HWND h_wnd, UINT message, WPARAM w_par
+             break;
+         }
+         case WM_MOUSEMOVE:
++            if (IsPostedInputTest()) {
++                const POINT p = { static_cast<short>(LOWORD(l_param)), static_cast<short>(HIWORD(l_param)) };
++                sTestMouseDelta.x += p.x - sTestMousePos.x;
++                sTestMouseDelta.y += p.y - sTestMousePos.y;
++                sTestMousePos = p;
++            }
+             if (!self->mIsMouseHovered) {
+                 self->mIsMouseHovered = true;
+                 self->UpdateMousePrevPos();
+@@ -515,6 +539,8 @@ static LRESULT CALLBACK gfx_dxgi_wnd_proc(HWND h_wnd, UINT message, WPARAM w_par
+                 }
+             }
+             self->mInFocus = false;
++            // O "soltar" vai para outra janela quando o foco e perdido: solta os botoes para nao ficarem presos.
++            self->ReleaseMouseButtons();
+             break;
+         default:
+             return DefWindowProcW(h_wnd, message, w_param, l_param);
+@@ -656,19 +682,29 @@ void GfxWindowBackendDXGI::SetCursorVisibility(bool visible) {
+ }
+ 
+ void GfxWindowBackendDXGI::SetMousePos(int32_t x, int32_t y) {
+-    SetCursorPos(x, y);
++    if (!IsPostedInputTest()) {
++        SetCursorPos(x, y);
++    }
+ }
+ 
+ void GfxWindowBackendDXGI::GetMousePos(int32_t* x, int32_t* y) {
+     POINT p;
+-    GetCursorPos(&p);
+-    ScreenToClient(h_wnd, &p);
++    if (IsPostedInputTest()) {
++        p = sTestMousePos;
++    } else {
++        GetCursorPos(&p);
++        ScreenToClient(h_wnd, &p);
++    }
+     *x = p.x;
+     *y = p.y;
+ }
+ 
+ void GfxWindowBackendDXGI::GetMouseDelta(int32_t* x, int32_t* y) {
+-    if (mIsMouseCaptured) {
++    if (mIsMouseCaptured && IsPostedInputTest()) {
++        *x = sTestMouseDelta.x;
++        *y = sTestMouseDelta.y;
++        sTestMouseDelta = { 0, 0 };
++    } else if (mIsMouseCaptured) {
+         *x = mRawMouseDeltaBuf.x;
+         *y = mRawMouseDeltaBuf.y;
+         mRawMouseDeltaBuf.x = 0;
+@@ -699,6 +735,9 @@ bool GfxWindowBackendDXGI::GetMouseState(uint32_t btn) {
+ 
+ void GfxWindowBackendDXGI::SetMouseCapture(bool capture) {
+     mIsMouseCaptured = capture;
++    if (IsPostedInputTest()) {
++        return;
++    }
+     if (capture) {
+         ApplyMouseCaptureClip();
+         SetCursorVisibility(false);
+diff --git a/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp b/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp
+index c431c34..3df2c84 100644
+--- a/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp
++++ b/src/libultraship/controller/controldevice/controller/mapping/ControllerDefaultMappings.cpp
+@@ -46,20 +46,28 @@ void ControllerDefaultMappings::SetDefaultKeyboardKeyToButtonMappings(
+     }
+ 
+     Ship::ControllerDefaultMappings::SetDefaultKeyboardKeyToButtonMappings({
+-        { BTN_A, { Ship::KbScancode::LUS_KB_X } },
++        // Vanilla Mouse & Keyboard: padrao do mod (so vale para quem nunca personalizou os botoes).
++        { BTN_A, { Ship::KbScancode::LUS_KB_X, Ship::KbScancode::LUS_KB_CONTROL } },
++        { (CONTROLLERBUTTONS_T)0x01000000, { Ship::KbScancode::LUS_KB_F } }, // Chat/Dialogo (BTN_CUSTOM_DIALOGUE) = F
+         { BTN_B, { Ship::KbScancode::LUS_KB_C } },
+-        { BTN_L, { Ship::KbScancode::LUS_KB_E } },
++        { BTN_L, { Ship::KbScancode::LUS_KB_Q } },
+         { BTN_R, { Ship::KbScancode::LUS_KB_R } },
+-        { BTN_Z, { Ship::KbScancode::LUS_KB_Z } },
+-        { BTN_START, { Ship::KbScancode::LUS_KB_SPACE } },
+-        { BTN_CUP, { Ship::KbScancode::LUS_KB_ARROWKEY_UP } },
+-        { BTN_CDOWN, { Ship::KbScancode::LUS_KB_ARROWKEY_DOWN } },
+-        { BTN_CLEFT, { Ship::KbScancode::LUS_KB_ARROWKEY_LEFT } },
+-        { BTN_CRIGHT, { Ship::KbScancode::LUS_KB_ARROWKEY_RIGHT } },
++        { BTN_Z, { Ship::KbScancode::LUS_KB_SPACE } },
++        { BTN_START, { Ship::KbScancode::LUS_KB_E } },
++        { BTN_CUP, { Ship::KbScancode::LUS_KB_N } },
++        { BTN_CDOWN, { Ship::KbScancode::LUS_KB_2 } },
++        { BTN_CLEFT, { Ship::KbScancode::LUS_KB_1 } },
++        { BTN_CRIGHT, { Ship::KbScancode::LUS_KB_3 } },
+         { BTN_DUP, { Ship::KbScancode::LUS_KB_T } },
+         { BTN_DDOWN, { Ship::KbScancode::LUS_KB_G } },
+-        { BTN_DLEFT, { Ship::KbScancode::LUS_KB_F } },
++        { BTN_DLEFT, { Ship::KbScancode::LUS_KB_V } },
+         { BTN_DRIGHT, { Ship::KbScancode::LUS_KB_H } },
++        // Notas da ocarina customizada (BTN_CUSTOM_OCARINA_* de soh/OTRGlobals.h): D4=Q, F4=S, A4=D, B4=A, D5=W.
++        { (CONTROLLERBUTTONS_T)0x00010000, { Ship::KbScancode::LUS_KB_Q } },
++        { (CONTROLLERBUTTONS_T)0x00020000, { Ship::KbScancode::LUS_KB_S } },
++        { (CONTROLLERBUTTONS_T)0x00040000, { Ship::KbScancode::LUS_KB_D } },
++        { (CONTROLLERBUTTONS_T)0x00080000, { Ship::KbScancode::LUS_KB_A } },
++        { (CONTROLLERBUTTONS_T)0x00100000, { Ship::KbScancode::LUS_KB_W } },
+     });
+ }
+ 
+diff --git a/src/ship/Context.cpp b/src/ship/Context.cpp
+index 361a1f7..9e22d0f 100644
+--- a/src/ship/Context.cpp
++++ b/src/ship/Context.cpp
+@@ -511,6 +511,12 @@ std::string Context::GetAppBundlePath() {
+ #endif
+ 
+ #ifdef _WIN32
++    // When the mod loader starts this build from its package cache, the game files stay in the game folder.
++    // The loader's launcher sets the working directory to that folder.
++    if (std::getenv("SOH_MODLOADER_MODS") != nullptr) {
++        return ".";
++    }
++
+     std::wstring progpath(MAX_PATH, '\0');
+ 
+     int len = GetModuleFileNameW(NULL, &progpath[0], progpath.size());

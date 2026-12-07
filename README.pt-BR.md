@@ -56,6 +56,14 @@ copiadas para `shipofharkinian.json.antes-do-vmk`.
 **Para remover,** apague a DLL e os dois arquivos `VanillaMouse*.o2r` em `mods\`. Para voltar as teclas e opções de
 antes, troque o `shipofharkinian.json` por essa cópia. Os saves não mudam.
 
+## Instalar no Ocarina Story Co-op 1.0.5
+
+O [Ocarina Story Co-op](https://github.com/cranebeaker/ocarina-coop) é o fork de cranebeaker, um projeto separado e sem
+vínculo com este mod. Ele tem a própria DLL: não use nele a do 9.3.2.
+
+Siga os mesmos passos acima, mas baixe o `VanillaMouseKeyboard-0.5.0-CoOp-1.0.5.zip` no
+[release](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest). Funciona somente com o co-op **v1.0.5**.
+
 ## Compilar o jogo a partir do código (alternativa)
 
 Este caminho antigo compila o jogo inteiro a partir de um fork, sem o mod loader.

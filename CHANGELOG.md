@@ -2,6 +2,10 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.5.0 para o co-op — 2026-12-07
+- DLL para o Ocarina Story Co-op v1.0.5, no `soh.exe` original do fork. Código em `patches/coop-1.0.5/`. Testada e
+  aprovada pelo autor no jogo.
+
 ## 0.5.0 — 2026-12-07
 - Primeiro download pronto: uma DLL para o SoH Mod Loader que roda no `soh.exe` oficial 9.3.2, sem executável do
   jogo. Código portado para o 9.3.2 em `patches/9.3.2/`; ferramenta de geração em `dll/`.

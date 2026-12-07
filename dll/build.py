@@ -35,9 +35,11 @@ VCVARS = setting("VMK_VCVARS", os.path.join(os.environ.get("ProgramFiles", "C:/P
                                             "Microsoft Visual Studio/2022/Community/VC/Auxiliary/Build/vcvars64.bat"))
 LOADER_INCLUDE = setting("VMK_LOADER_INCLUDE", os.path.join("soh-mod-loader", "include"))
 
-BUILD = os.path.join(ROOT, "build", "mod")
-HEAD = os.path.join(ROOT, "build", "head")      # sources as released, for comparison
-OVERLAY = os.path.join(ROOT, "build", "overlay")
+TARGET_NAME = os.environ.get("VMK_TARGET_NAME", "o soh.exe oficial 9.3.2")   # shown for any other executable
+WORK = setting("VMK_WORK", "build")             # one folder per target executable
+BUILD = os.path.join(WORK, "mod")
+HEAD = os.path.join(WORK, "head")               # sources as released, for comparison
+OVERLAY = os.path.join(WORK, "overlay")
 MOUSE = r"soh\soh\Enhancements\controls\Mouse.cpp"
 WINDOW = r"libultraship\src\fast\backends\gfx_dxgi.cpp"
 
@@ -349,22 +351,35 @@ def find_definitions(names):
     return found
 
 
-def call_site(pdb, caller, callee):
-    """RVA of the single `call callee` inside `caller`."""
+def call_site(pdb, callers, callee):
+    """RVA of the single `call callee` inside the first of `callers` that has one.
+
+    Where OTRGlobals' constructor does not call it directly, the compiler kept std::make_shared's helper apart.
+    """
     with open(HOST, "rb") as handle:
         data = handle.read()
     pe = struct.unpack_from("<I", data, 0x3C)[0]
     start = pe + 24 + struct.unpack_from("<H", data, pe + 20)[0]
     size, address, _, raw = struct.unpack_from("<IIII", data, start + 8)
-    begin, target = pdb.publics[caller][0], pdb.publics[callee][0]
-    end = min(rva for rva, _ in pdb.publics.values() if rva > begin)
-    found = []
-    for rva in range(begin, end - 4):
-        at = raw + rva - address
-        if data[at] == 0xE8 and rva + 5 + struct.unpack_from("<i", data, at + 1)[0] == target:
-            found.append(rva)
-    assert len(found) == 1, f"expected one call to {callee} in {caller}, found {len(found)}"
-    return found[0]
+    target = pdb.publics[callee][0]
+    for caller in callers:
+        names = [name for name in pdb.publics if name.startswith(caller)]
+        if len(names) != 1:
+            continue
+        begin = pdb.publics[names[0]][0]
+        end = min(rva for rva, _ in pdb.publics.values() if rva > begin)
+        found = []
+        for rva in range(begin, end - 4):
+            at = raw + rva - address
+            if data[at] == 0xE8 and rva + 5 + struct.unpack_from("<i", data, at + 1)[0] == target:
+                found.append(rva)
+        if found:
+            assert len(found) == 1, f"expected one call to {callee} in {names[0]}, found {len(found)}"
+            return found[0]
+    raise SystemExit(f"no call to {callee} found in {callers}")
+
+
+CONTROL_DECK_CALLERS = ("??0OTRGlobals@@QEAA@XZ", "??$_Construct_in_place@VControlDeck@LUS@@")
 
 
 def window_procedure(pdb):
@@ -416,7 +431,7 @@ def build():
     changed, added, changed_data = compare(env, sources)
 
     # Changed functions the optimiser pasted into other functions: those other functions are replaced too.
-    inline_json = os.path.join(ROOT, "build", "host-inline.json")
+    inline_json = os.path.join(WORK, "host-inline.json")
     if not os.path.exists(inline_json):
         subprocess.run([sys.executable, os.path.join(ROOT, "inline_map.py"), HOST, os.path.dirname(HOST_PDB),
                         inline_json], check=True)
@@ -473,11 +488,12 @@ def build():
     constructor = "??0ControlDeck@LUS@@QEAA@V?$vector@IV?$allocator@I@std@@@std@@@Z"
     header = os.path.join(BUILD, "image.h")
     write_header(result, header, *host_identity(HOST))
-    with open(header, "a") as out:
+    with open(header, "a", encoding="utf-8") as out:
+        out.write(f'#define VMK_TARGET_NAME L"{TARGET_NAME}"\n')
         out.write(f"static const unsigned kRegisterNew = {linker.offset_of(glue_object, register)}u;\n")
         out.write(f"static const unsigned kHookSlot = {result['hook_slots'][0]}u;\n")
         out.write(f"static const unsigned kHookEntry = {result['hook_entries'][0]}u;\n")
-        out.write(f"static const unsigned kHookCall = {call_site(pdb, '??0OTRGlobals@@QEAA@XZ', constructor)}u;\n")
+        out.write(f"static const unsigned kHookCall = {call_site(pdb, CONTROL_DECK_CALLERS, constructor)}u;\n")
         out.write(f"static const unsigned kControlDeckCtor = {pdb.publics[constructor][0]}u;\n")
         out.write(f"static const unsigned kOtrInstance = {pdb.publics['?Instance@OTRGlobals@@2PEAV1@EA'][0]}u;\n")
 
@@ -504,7 +520,7 @@ def build():
         json.dump(report, handle, indent=1)
 
     dll = os.path.join(BUILD, "50_VanillaMouseKeyboard.dll")
-    args = [find_tool(env, "cl.exe"), "/nologo", "/LD", "/O2", "/MT", "/EHsc", "/std:c++20", "/DUNICODE",
+    args = [find_tool(env, "cl.exe"), "/nologo", "/LD", "/O2", "/MT", "/EHsc", "/std:c++20", "/utf-8", "/DUNICODE",
             "/D_UNICODE", "/I" + BUILD, "/I" + ROOT, "/I" + LOADER_INCLUDE, "/Fo" + BUILD + "\\", "/Fe" + dll,
             os.path.join(ROOT, "plugin", "plugin.cpp"), "user32.lib"]
     done = subprocess.run(args, env=env, cwd=BUILD, capture_output=True, text=True, errors="replace",

@@ -53,7 +53,7 @@ extern "C" __declspec(dllexport) bool SohPluginInitialize(const SohPluginContext
         return false;
     }
     if (!runtime::HostIsSupported()) {
-        Fail(context, L"Este mod funciona somente com o soh.exe oficial 9.3.2. O jogo vai abrir sem ele.");
+        Fail(context, L"Este mod funciona somente com " VMK_TARGET_NAME L". O jogo vai abrir sem ele.");
         return false;
     }
     if (*reinterpret_cast<void**>(runtime::Host() + kOtrInstance) != nullptr) {

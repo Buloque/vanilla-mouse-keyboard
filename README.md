@@ -56,6 +56,14 @@ On the first start, a keyboard still on the game's defaults moves to the mod's l
 **To remove it,** delete the DLL and the two `VanillaMouse*.o2r` files in `mods\`. To restore your previous keys and
 options, replace `shipofharkinian.json` with that backup. Saves are not touched.
 
+## Install on Ocarina Story Co-op 1.0.5
+
+[Ocarina Story Co-op](https://github.com/cranebeaker/ocarina-coop) is cranebeaker's fork, a separate project not
+affiliated with this mod. It has its own DLL: do not use the 9.3.2 one on it.
+
+Follow the same steps as above, but download `VanillaMouseKeyboard-0.5.0-CoOp-1.0.5.zip` from the
+[release](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest). It works only with co-op **v1.0.5**.
+
 ## Building the game from source (alternative)
 
 This older route compiles the whole game from a fork, without the mod loader.
