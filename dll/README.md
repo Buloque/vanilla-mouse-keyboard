@@ -1,0 +1,55 @@
+# Building the DLL
+
+This folder turns the patches in [`../patches/9.3.2`](../patches/9.3.2) into
+`50_VanillaMouseKeyboard.dll`, a [SoH Mod Loader](https://github.com/Buloque/soh-mod-loader) plugin for the
+**official** Ship of Harkinian 9.3.2. Players do not need any of this: download the release instead.
+
+## How it works
+
+1. The official release zip includes `debug\soh.pdb`, which has the address of every function in `soh.exe`.
+2. `build.py` compiles the files the mod touches, without whole-program optimisation, both as released and as
+   patched, and keeps the functions that changed.
+3. `prelink.py` links them against the addresses of the official executable. Game variables stay the game's own.
+4. When the game starts, `plugin\plugin.cpp` checks that `soh.exe` is the expected one, maps the new code into memory
+   and writes a jump at the start of each changed function. The file on disk is never modified.
+
+Functions the compiler inlined have no start to redirect, so their callers are redirected (`inline_map.py` finds them).
+
+## Requirements
+
+- Visual Studio 2022 with **Desktop development with C++**, Python 3, Git and CMake
+- Shipwright at tag `9.3.2` (with submodules), both patches applied
+  (`0001` at the root, `0002` inside `libultraship`), **uncommitted**, and configured with CMake for x64
+- The official 9.3.2 Windows zip, extracted
+- The `include` folder of the [mod loader](https://github.com/Buloque/soh-mod-loader)
+
+## Build
+
+Tell the script where things are:
+
+```powershell
+$env:VMK_SOURCE = "C:\Dev\Shipwright"
+```
+
+```powershell
+$env:VMK_BUILD_TREE = "C:\Dev\Shipwright\build\x64"
+```
+
+```powershell
+$env:VMK_GAME_DIR = "C:\Dev\SoH-9.3.2"
+```
+
+```powershell
+$env:VMK_LOADER_INCLUDE = "C:\Dev\soh-mod-loader\include"
+```
+
+Set `VMK_VCVARS` too if `vcvars64.bat` is not in the default Visual Studio 2022 Community folder. Then:
+
+```powershell
+python build.py
+```
+
+The DLL is written to `build\mod\`. These steps were run on the author's machine, where the source tree had already
+been compiled once; a build from a freshly configured tree has not been tested.
+
+A new Ship version needs the patches ported and the DLL rebuilt. Never distribute `soh.pdb`, `soh.exe` or game assets.

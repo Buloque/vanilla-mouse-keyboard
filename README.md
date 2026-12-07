@@ -32,10 +32,33 @@ controller icons.
 - 🎨 **Matching button prompts,** with optional HD icon packs (English, or Portuguese including the title screen).
 - 🖥️ **Many window shapes:** 4:3, widescreen, ultrawide and *Advanced Resolution* were covered in testing.
 
-> **Status:** a fan project in active testing. It is delivered as **source patches** that you compile yourself: there is
-> no ready-made download, and no game files are included.
+> **Status:** a fan project in active testing. For the official **Ship of Harkinian 9.3.2** it is a ready-made DLL:
+> [**how to install**](#install-on-the-official-ship-of-harkinian-932). No game files are included.
 
-## Installation (Windows)
+## Install on the official Ship of Harkinian 9.3.2
+
+You need the official Windows build of Ship of Harkinian **9.3.2**, already set up with your own copy of the game.
+
+1. Close the game and make a copy of its folder.
+2. Download [**SoH Mod Loader**](https://github.com/Buloque/soh-mod-loader/releases/latest) and extract it next to `soh.exe`.
+3. Download [**Vanilla Mouse/Keyboard**](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest) and extract it into the same folder.
+4. Start `soh.exe` as usual. The title screen shows the click-to-start prompt.
+
+If you used an earlier test package, delete `plugins\10_VmkLauncher.dll` and the `mods\vmk` folder first.
+
+**How it works.** The mod loader loads `plugins\50_VanillaMouseKeyboard.dll`, which redirects in memory the game
+functions the mod changes. `soh.exe` is not modified and no other program is started. It works only with the official
+9.3.2: with any other version it warns you and the game starts without it. See [`dll/`](dll/) for details.
+
+On the first start, a keyboard still on the game's defaults moves to the mod's layout; your settings are copied to
+`shipofharkinian.json.antes-do-vmk` beforehand.
+
+**To remove it,** delete the DLL and the two `VanillaMouse*.o2r` files in `mods\`. To restore your previous keys and
+options, replace `shipofharkinian.json` with that backup. Saves are not touched.
+
+## Building the game from source (alternative)
+
+This older route compiles the whole game from a fork, without the mod loader.
 
 ### What you need
 

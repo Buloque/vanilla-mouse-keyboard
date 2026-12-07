@@ -2,6 +2,12 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.5.0 — 2026-12-07
+- Primeiro download pronto: uma DLL para o SoH Mod Loader que roda no `soh.exe` oficial 9.3.2, sem executável do
+  jogo. Código portado para o 9.3.2 em `patches/9.3.2/`; ferramenta de geração em `dll/`.
+- Testada com entrada simulada. Sem teste: troca de alvo arrastando o mouse, pular cutscenes com clique, duas
+  instâncias, controle, mouse e teclado físicos.
+
 ## Criação do oot.o2r testada — 2026-11-28
 - O build Release da instalação do zero criou o `oot.o2r` a partir de uma ROM USA (Rev 2) e funcionou (teste do
   autor). READMEs atualizados. Sem mudança no executável.

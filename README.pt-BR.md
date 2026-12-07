@@ -32,10 +32,33 @@ O jogo mantém a aparência original. Ligue um controle e ele continua funcionan
 - 🎨 **Ícones de botão combinando,** com packs HD opcionais (inglês, ou português incluindo a tela de título).
 - 🖥️ **Vários formatos de janela:** 4:3, widescreen, ultrawide e *Advanced Resolution* entraram nos testes.
 
-> **Situação:** projeto de fã em fase de testes. É entregue como **patches do código-fonte**, que você mesmo compila:
-> não há download pronto, e nenhum arquivo do jogo está incluído.
+> **Situação:** projeto de fã em fase de testes. Para o **Ship of Harkinian 9.3.2** oficial é uma DLL pronta:
+> [**como instalar**](#instalar-no-ship-of-harkinian-932-oficial). Nenhum arquivo do jogo está incluído.
 
-## Instalação (Windows)
+## Instalar no Ship of Harkinian 9.3.2 oficial
+
+É preciso a versão oficial para Windows do Ship of Harkinian **9.3.2**, já configurada com a sua cópia do jogo.
+
+1. Feche o jogo e faça uma cópia da pasta dele.
+2. Baixe o [**SoH Mod Loader**](https://github.com/Buloque/soh-mod-loader/releases/latest) e extraia ao lado do `soh.exe`.
+3. Baixe o [**Vanilla Mouse/Keyboard**](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest) e extraia na mesma pasta.
+4. Abra o `soh.exe` normalmente. A tela de título mostra "CLIQUE PARA INICIAR".
+
+Se você usou um pacote de teste anterior, apague antes `plugins\10_VmkLauncher.dll` e a pasta `mods\vmk`.
+
+**Como funciona.** O mod loader carrega `plugins\50_VanillaMouseKeyboard.dll`, que desvia na memória as funções do
+jogo que o mod muda. O `soh.exe` não é alterado e nenhum outro programa é aberto. Funciona somente com o 9.3.2 oficial:
+em outra versão ele avisa e o jogo abre sem o mod. Detalhes em [`dll/`](dll/).
+
+No primeiro início, um teclado ainda no padrão do jogo passa para o padrão do mod; antes disso suas configurações são
+copiadas para `shipofharkinian.json.antes-do-vmk`.
+
+**Para remover,** apague a DLL e os dois arquivos `VanillaMouse*.o2r` em `mods\`. Para voltar as teclas e opções de
+antes, troque o `shipofharkinian.json` por essa cópia. Os saves não mudam.
+
+## Compilar o jogo a partir do código (alternativa)
+
+Este caminho antigo compila o jogo inteiro a partir de um fork, sem o mod loader.
 
 ### O que é preciso
 

@@ -4,3 +4,4 @@ graphify-out/
 _decoded_check.png
 __pycache__/
 /src/
+dll/build/
