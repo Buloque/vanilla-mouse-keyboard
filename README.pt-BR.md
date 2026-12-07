@@ -203,7 +203,8 @@ você ainda usava os padrões antigos).
 - As faixas de dicas em **alemão, francês e japonês** nunca foram vistas no jogo (só as em inglês e português).
 - **Linux, macOS** e qualquer plataforma além do Windows 11.
 - **Boss Rush completo** com lutas reais até os créditos (só o fluxo foi exercitado).
-- **O código oficial do Ship of Harkinian:** os patches são só para o fork e o commit acima.
+- **Compilar o jogo inteiro com os patches do 9.3.2** por estas instruções: elas são para o fork e o commit
+  acima. Os patches do 9.3.2 foram usados para gerar a DLL.
 - **Estas instruções num PC novo:** foram seguidas do download até o jogo numa pasta vazia, num PC que já tinha
   Visual Studio Build Tools 2022, Git, Python e CMake. O build Release gerado criou o `oot.o2r` a partir de uma ROM
   USA (Rev 2), foi jogado brevemente e funcionou (a maior parte dos testes usou o build Debug).

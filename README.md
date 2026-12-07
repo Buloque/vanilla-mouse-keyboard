@@ -202,7 +202,8 @@ D-Pad left also moves to **V** so that **F** can be Chat (only if you were still
 - **German, French and Japanese** hint strips were never seen in the game (only the English and Portuguese ones).
 - **Linux, macOS** and any platform other than Windows 11.
 - **A complete Boss Rush** with real fights through the credits (only the flow was exercised).
-- **The official Ship of Harkinian source:** the patches target the fork and commit above only.
+- **Compiling the whole game with the 9.3.2 patches** from these instructions: they target the fork and commit
+  above. The 9.3.2 patches were used to build the DLL.
 - **These instructions on a brand-new PC:** they were followed from download to gameplay in an empty folder, on a PC
   that already had Visual Studio Build Tools 2022, Git, Python and CMake. The resulting Release build created
   `oot.o2r` from a USA (Rev 2) ROM, was played briefly and worked (most testing used the Debug build).
