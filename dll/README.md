@@ -67,7 +67,7 @@ Set `VMK_VCVARS` too if `vcvars64.bat` is not in the default Visual Studio 2022 
 python build.py
 ```
 
-The DLL is written to `build\mod\`. These steps were run on the author's machine, where the source tree had already
-been compiled once; a build from a freshly configured tree has not been tested.
+The DLL is written to `build\mod\`. A source tree that was only configured with CMake is enough: the automatic build
+never compiles the game.
 
 A new Ship version needs the patches ported and the DLL rebuilt. Never distribute `soh.pdb`, `soh.exe` or game assets.
