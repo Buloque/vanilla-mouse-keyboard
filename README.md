@@ -173,7 +173,7 @@ remove it, just use your previous Ship of Harkinian folder.
 |---|---|---|
 | Move | Point and highlight | Camera, aiming; switch target while Z-targeting |
 | Left button | Confirm | Sword (B). Circle the mouse and click for a spin attack |
-| Right button | Back (closes the pause menu) | Shield (R). Move while holding to tilt it |
+| Right button | Back (closes the pause menu) | Shield (R). Move while holding to tilt it. Aiming on Epona: Return, which also cancels a drawn arrow |
 | Wheel | Turn pause menu pages | |
 
 | Keyboard (defaults) | Action |

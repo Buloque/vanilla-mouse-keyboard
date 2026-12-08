@@ -159,6 +159,7 @@
   "soh\\Enhancements\\controls\\Mouse.cpp.obj:?sMouseTestWheelConsumed@@3_NA",
   "soh\\Enhancements\\controls\\Mouse.cpp.obj:?sPolicyCaptured@?1??Mouse_UpdateCapturePolicy@@YAXXZ@4_NA",
   "soh\\Enhancements\\controls\\Mouse.cpp.obj:?sPrevPos@?1??Mouse_ApplyAutoCursorVisibility@@YAX_N00W4MouseInteractionContext@@@Z@4UCoords@Ship@@A",
+  "soh\\Enhancements\\controls\\Mouse.cpp.obj:?sRightIsReturn@?1??Mouse_ApplyGameplayButtons@@9@4_NA",
   "soh\\Enhancements\\controls\\Mouse.cpp.obj:?sRightPrev@?1??Mouse_ApplyGameplayButtons@@9@4_NA",
   "soh\\Enhancements\\controls\\Mouse.cpp.obj:?sShieldOffsetX@@3HA",
   "soh\\Enhancements\\controls\\Mouse.cpp.obj:?sShieldOffsetY@@3HA",

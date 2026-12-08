@@ -99,7 +99,8 @@ def write_glue():
     pattern = re.compile(r"^static RegisterShipInitFunc (\w+)\(([^;]*)\);", re.M)
     existing = {m.group(1) for m in pattern.finditer(old)}
     added = [m for m in pattern.finditer(text) if m.group(1) not in existing]
-    lines = [f'#include "{mouse.replace(chr(92), "/")}"', "",
+    # The hash rewrites this file when Mouse.cpp changes; otherwise its object would be reused with the old code.
+    lines = [f"// Mouse.cpp {hashlib.sha1(text.encode()).hexdigest()}", f'#include "{mouse.replace(chr(92), "/")}"', "",
              "static void Vmk_DisableAutoCapture() {",
              "    Ship::Context::GetRawInstance()->GetWindow()->SetAutoCaptureMouse(false);",
              "}", "",

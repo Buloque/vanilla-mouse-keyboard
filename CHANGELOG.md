@@ -2,6 +2,13 @@
 
 Formato livre, mais recente primeiro. Base: Ship of Harkinian (fork `ocarina-coop`) commit `7b912675`.
 
+## 0.5.2 — 2026-12-08
+- Montado na Epona, em primeira pessoa, o botão direito agora aciona o "Return" (botão A) e volta à câmera normal.
+  Vale também com a flecha puxada: ela é descartada sem disparar e sem gastar munição.
+  A pé nada muda. Vale para o 9.3.2 e para o co-op.
+- `dll/build.py`: uma mudança no `Mouse.cpp` agora recompila o objeto que entra na DLL (antes era reaproveitado o
+  antigo em builds repetidos na mesma pasta).
+
 ## 0.5.1 — 2026-12-08
 - A lista "MOD LOADED:" em Settings > General > About saiu deste mod: quem desenha agora é o SoH Mod Loader 1.1.0.
   Com um loader mais antigo, a lista não aparece. O mod continua registrando o próprio nome. Vale para o 9.3.2 e

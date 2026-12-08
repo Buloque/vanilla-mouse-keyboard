@@ -483,10 +483,10 @@ index 016be3ed..58461d22 100644
 \ No newline at end of file
 +static RegisterShipInitFunc initFunc(RegisterBossRush);
 diff --git a/soh/soh/Enhancements/controls/Mouse.cpp b/soh/soh/Enhancements/controls/Mouse.cpp
-index 9cadf0a8..dd8d9930 100644
+index 9cadf0a8..3e9504d0 100644
 --- a/soh/soh/Enhancements/controls/Mouse.cpp
 +++ b/soh/soh/Enhancements/controls/Mouse.cpp
-@@ -2,37 +2,1513 @@
+@@ -2,37 +2,1531 @@
  #include "soh/OTRGlobals.h"
  #include "z64player.h"
  #include "global.h"
@@ -512,6 +512,7 @@ index 9cadf0a8..dd8d9930 100644
 +#include "MouseMod.h"
 +extern "C" {
 +#include "overlays/actors/ovl_Boss_Dodongo/z_boss_dodongo.h"
++void func_80834644(PlayState* play, Player* player); // z_player.c: larga o que esta na mao e reinicia o item
 +}
 +#ifdef SOH_DEV_BRIDGE
 +#include "soh/Enhancements/dev-bridge/DevBridge.h"
@@ -1879,12 +1880,29 @@ index 9cadf0a8..dd8d9930 100644
 +        Player* player = GET_PLAYER(gPlayState);
 +        if (player == nullptr || (player->stateFlags2 & PLAYER_STATE2_OCARINA_PLAYING)) active = false;
 +    }
++    // Montado e em primeira pessoa o botao A mostra "Return". A pe o R ja sai da mira, mas no cavalo o jogo so aceita
++    // o A: o clique direito vira A, e o mesmo toque nao passa a valer como R depois da saida (so ao soltar o botao).
++    // Com o arco puxado o A sozinho nao basta (a mira reabre): antes o arco volta ao repouso, sem disparar.
++    static bool sRightIsReturn = false;
++    if (!right) sRightIsReturn = false;
 +    if (active) {
 +        if (left) {
 +            input->cur.button |= BTN_B;
 +            if (!sLeftPrev) input->press.button |= BTN_B;
 +        }
-+        if (right) {
++        const u32 horseAim = PLAYER_STATE1_ON_HORSE | PLAYER_STATE1_FIRST_PERSON;
++        if (right && !sRightPrev && (GET_PLAYER(gPlayState)->stateFlags1 & horseAim) == horseAim) {
++            sRightIsReturn = true;
++            Player* player = GET_PLAYER(gPlayState);
++            // Destruida antes de ser solta: logo apos um disparo, uma flecha solta ainda sairia voando.
++            if (player->heldActor != nullptr && player->heldActor->id == ACTOR_EN_ARROW) {
++                Actor_Kill(player->heldActor);
++            }
++            func_80834644(gPlayState, player);
++            input->cur.button |= BTN_A;
++            input->press.button |= BTN_A;
++        }
++        if (right && !sRightIsReturn) {
 +            input->cur.button |= BTN_R;
 +            if (!sRightPrev) input->press.button |= BTN_R;
 +        }
@@ -2002,7 +2020,7 @@ index 9cadf0a8..dd8d9930 100644
  void Mouse_HandleThirdPerson(f32* newCamX, f32* newCamY) {
      if (MOUSE_ENABLED) {
          *newCamX -= mouseCoordRel.x * 40.0f;
-@@ -59,7 +1535,8 @@ void Mouse_HandleFirstPerson(Player* player) {
+@@ -59,7 +1553,8 @@ void Mouse_HandleFirstPerson(Player* player) {
  void Mouse_RecenterCursor() {
      u32 width = GetWindow()->GetWidth();
      u32 height = GetWindow()->GetHeight();
@@ -2012,7 +2030,7 @@ index 9cadf0a8..dd8d9930 100644
          GetWindow()->SetMousePos({ static_cast<s32>(width / 2), static_cast<s32>(height / 2) });
      }
  }
-@@ -70,9 +1547,8 @@ void Mouse_HandleShield(f32* sp50, f32* sp54) {
+@@ -70,9 +1565,8 @@ void Mouse_HandleShield(f32* sp50, f32* sp54) {
          s32 height = GetWindow()->GetHeight();
          f32 xBound = 7200 / (width / 2.0f);
          f32 yBound = 6000 / (height / 2.0f);
@@ -2024,7 +2042,7 @@ index 9cadf0a8..dd8d9930 100644
          *sp50 = CLAMP(*sp50, -7200, 7200);
          *sp54 = CLAMP(*sp54, -6000, 6000);
      }
-@@ -86,8 +1562,8 @@ static u8 quickspinCount = 0;
+@@ -86,8 +1580,8 @@ static u8 quickspinCount = 0;
  void Mouse_UpdateQuickspinCount() {
      if (MOUSE_ENABLED) {
          quickspinCount = (quickspinCount + 1) % 5;
@@ -2035,7 +2053,7 @@ index 9cadf0a8..dd8d9930 100644
      } else {
          quickspinCount = 0;
      }
-@@ -149,6 +1625,59 @@ void Mouse_RegisterHandleQuickspin() {
+@@ -149,6 +1643,59 @@ void Mouse_RegisterHandleQuickspin() {
      REGISTER_VB_SHOULD(VB_SHOULD_QUICKSPIN, { Mouse_HandleQuickspin(should, va_arg(args, s8*), va_arg(args, s8*)); });
  }
  

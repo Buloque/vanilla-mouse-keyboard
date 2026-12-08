@@ -173,7 +173,7 @@ para remover, volte a usar a sua pasta anterior do Ship of Harkinian.
 |---|---|---|
 | Mover | Apontar e destacar | Câmera e mira; troca de alvo com o Z travado |
 | Botão esquerdo | Confirmar | Espada (B). Faça um círculo e clique para o giro |
-| Botão direito | Voltar (fecha a pausa) | Escudo (R). Mova segurando para inclinar |
+| Botão direito | Voltar (fecha a pausa) | Escudo (R). Mova segurando para inclinar. Mirando na Epona: Return, que também cancela a flecha puxada |
 | Roda | Troca a página da pausa | |
 
 | Teclado (padrão) | Ação |
