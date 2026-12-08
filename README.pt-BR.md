@@ -41,7 +41,7 @@ O jogo mantém a aparência original. Ligue um controle e ele continua funcionan
 
 1. Feche o jogo e faça uma cópia da pasta dele.
 2. Baixe o [**SoH Mod Loader**](https://github.com/Buloque/soh-mod-loader/releases/latest) e extraia ao lado do `soh.exe`.
-3. Baixe o [**Vanilla Mouse/Keyboard**](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest) (`VanillaMouseKeyboard-0.5.1-SoH-9.3.2.zip`) e extraia na mesma pasta.
+3. Baixe o [**Vanilla Mouse/Keyboard**](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest) (`VanillaMouseKeyboard-0.5.2-SoH-9.3.2.zip`) e extraia na mesma pasta.
 4. Abra o `soh.exe` normalmente. A tela de título mostra "CLIQUE PARA INICIAR".
 
 Se você usou um pacote de teste anterior, apague antes `plugins\10_VmkLauncher.dll` e a pasta `mods\vmk`.
@@ -61,7 +61,7 @@ antes, troque o `shipofharkinian.json` por essa cópia. Os saves não mudam.
 O [Ocarina Story Co-op](https://github.com/cranebeaker/ocarina-coop) é o fork de cranebeaker, um projeto separado e sem
 vínculo com este mod. Ele tem a própria DLL: não use nele a do 9.3.2.
 
-Siga os mesmos passos acima, mas baixe o `VanillaMouseKeyboard-0.5.1-CoOp-1.0.5.zip` no
+Siga os mesmos passos acima, mas baixe o `VanillaMouseKeyboard-0.5.2-CoOp-1.0.5.zip` no
 [release](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest). Funciona somente com o co-op **v1.0.5**.
 
 ## Compilar o jogo a partir do código (alternativa)
