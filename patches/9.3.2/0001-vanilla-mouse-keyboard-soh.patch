@@ -3453,32 +3453,6 @@ index 1c4745d9..801d72b4 100644
  
  #define M_PIf 3.14159265358979323846f
  #define M_PI_2f 1.57079632679489661923f // pi/2
-diff --git a/soh/soh/SohGui/SohMenuSettings.cpp b/soh/soh/SohGui/SohMenuSettings.cpp
-index 476f99f3..d9f27d1f 100644
---- a/soh/soh/SohGui/SohMenuSettings.cpp
-+++ b/soh/soh/SohGui/SohMenuSettings.cpp
-@@ -282,6 +282,21 @@ void SohMenu::AddMenuSettings() {
-     for (uint32_t i = 0; i < ResourceMgr_GetNumGameVersions(); i++) {
-         AddWidget(path, GetGameVersionString(i), WIDGET_TEXT);
-     }
-+    // Names of the mods that the mod loader loaded, separated by ';'.
-+    if (const char* loaded = std::getenv("SOH_MODLOADER_MODS"); loaded != nullptr && loaded[0] != '\0') {
-+        AddWidget(path, "MOD LOADED:", WIDGET_TEXT);
-+        std::string names(loaded);
-+        for (size_t start = 0; start < names.size();) {
-+            size_t end = names.find(';', start);
-+            if (end == std::string::npos) {
-+                end = names.size();
-+            }
-+            if (end > start) {
-+                AddWidget(path, names.substr(start, end - start), WIDGET_TEXT);
-+            }
-+            start = end + 1;
-+        }
-+    }
- 
-     // Audio Settings
-     path.sidebarName = "Audio";
 diff --git a/soh/src/code/code_800EC960.c b/soh/src/code/code_800EC960.c
 index 99adcc37..061047cd 100644
 --- a/soh/src/code/code_800EC960.c

@@ -41,7 +41,7 @@ You need the official Windows build of Ship of Harkinian **9.3.2**, already set 
 
 1. Close the game and make a copy of its folder.
 2. Download [**SoH Mod Loader**](https://github.com/Buloque/soh-mod-loader/releases/latest) and extract it next to `soh.exe`.
-3. Download [**Vanilla Mouse/Keyboard**](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest) (`VanillaMouseKeyboard-0.5.0-SoH-9.3.2.zip`) and extract it into the same folder.
+3. Download [**Vanilla Mouse/Keyboard**](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest) (`VanillaMouseKeyboard-0.5.1-SoH-9.3.2.zip`) and extract it into the same folder.
 4. Start `soh.exe` as usual. The title screen shows the click-to-start prompt.
 
 If you used an earlier test package, delete `plugins\10_VmkLauncher.dll` and the `mods\vmk` folder first.
@@ -61,7 +61,7 @@ options, replace `shipofharkinian.json` with that backup. Saves are not touched.
 [Ocarina Story Co-op](https://github.com/cranebeaker/ocarina-coop) is cranebeaker's fork, a separate project not
 affiliated with this mod. It has its own DLL: do not use the 9.3.2 one on it.
 
-Follow the same steps as above, but download `VanillaMouseKeyboard-0.5.0-CoOp-1.0.5.zip` from the
+Follow the same steps as above, but download `VanillaMouseKeyboard-0.5.1-CoOp-1.0.5.zip` from the
 [release](https://github.com/Buloque/vanilla-mouse-keyboard/releases/latest). It works only with co-op **v1.0.5**.
 
 ## Building the game from source (alternative)
